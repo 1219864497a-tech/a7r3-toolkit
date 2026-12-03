@@ -141,7 +141,7 @@ Sony、α、ILCE-7RM3 等为 Sony Group Corporation 商标，本项目与其无�
 ## 仓库结构
 
 ```
-a7r3-android-toolkit/
+a7r3-toolkit/
 ├── prebuilt/               固件侧产物（.so 菜单宿主 / .ko LUT 模块 / LUT 风格包）
 ├── src/                    上游 C 源码（菜单宿主、LUT 模块）
 ├── tools/                  注入工具链（deploy_ram.py、LUT 内核模块构建等）

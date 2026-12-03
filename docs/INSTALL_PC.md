@@ -23,8 +23,8 @@
 ## 1. 安装 Python 依赖
 
 ```powershell
-git clone https://github.com/YN-error/a7r3-android-toolkit.git
-cd a7r3-android-toolkit
+git clone https://github.com/YN-error/a7r3-toolkit.git
+cd a7r3-toolkit
 pip install -r requirements.txt
 ```
 
