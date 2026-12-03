@@ -1,13 +1,34 @@
 # A7R3 Toolkit · 纯 RAM 拓展菜单
 
-给 **Sony α7R III（ILCE-7RM3）** 的相机固件加一层运行时扩展：第 7 类「拓展菜单」+ 自定义 LUT。
+尝试在 **Sony α7R III（ILCE-7RM3）** 上叠加一层运行时扩展：第 7 类「拓展菜单」+ 自定义 LUT。这是非官方手段，能做什么、不能做什么，下面尽量写清楚。
 
-**本质是固件侧的运行时注入**——在相机运行内存里加载一个菜单宿主（`.so`）和一个 LUT 内核模块（`.ko`），**不写 Flash、不改固件文件、不刷机**，断电即恢复原厂。
+不写 Flash、不改固件文件。所有改动只存在于运行内存，**关机或拔电池即完全恢复原厂**。
 
-往相机里送这套东西有两条路，注入的内容完全一致，选一条即可：
+需要先说明：**菜单主体可以在机内退出，但 LUT 内核模块无法卸载，只能靠断电清除**。这张表建议在动手前看完。
 
-- **电脑**：Windows + USB 数据线 + Python
-- **手机**：安卓 + OTG 转接线 + Termux（免 root）
+---
+
+## 装之前：哪些能退，哪些只能拔电池
+
+| 组件 | 能否机内退出 | 退出方式 | 断电后 |
+|---|---|---|---|
+| 拓展菜单（Tab7 三页） | **能** | `quit.py` 或 App「退出插件」，写 `/tmp_bt/addon_quit`，逐项还原 GOT / vptr | 消失 |
+| 快门音效 / 残影守卫 | **能**，随菜单主体一并 disable | 同上 | 消失 |
+| LUT 四管线 `a7r3_fl4.ko` | **不能**。`exit` 指针为 0，`rmmod` 静默失败 | **仅断电** | 消失 |
+| 全部 | — | — | **回原厂** |
+
+用一句话概括：**只想试菜单，随时可以退；一旦加载了 LUT，本轮就只能靠拔电池收场。**
+
+---
+
+## 前置条件：不满足会发生什么
+
+| 条件 | 不满足时 |
+|---|---|
+| 固件 v3.10（`CX62001_CN2`） | 型号 / 版本校验拒绝，**不写入任何东西**（安全失败） |
+| 相机蓝牙开启 | `/tmp_bt` 未被 BTUtils 挂载，`im.elf` 文件服务句柄失效，**写入必然超时** |
+| 电量 ≥ 40% | 中途掉回充电模式，USB 断开，可能需要断电重启 |
+| 未重复注入 | `SDK_TAB7_BAD_ROOT` + 一堆 `*_MISMATCH`，必须拔电池冷启动 |
 
 ---
 
@@ -20,7 +41,24 @@
 | `lut/default-18-film.bin` | `ZVLOOK01` 风格包，18 组电影风格 | 相机 `/tmp_bt/a7r3_looks.bin` |
 | 注入器 | 把上面三样送进去 | 电脑或手机 |
 
-注入器做的事只有三件：让相机进 USB Service Mode、把文件写进相机内存、触发加载。**它不改变注入结果**——电脑和手机注进去的是同一份产物。
+注入器负责的事情很窄：让相机进 USB Service Mode、把文件写进相机内存、触发加载。从实测看，电脑与手机两条路送入相机的是同一份产物。
+
+---
+
+## LUT 作用范围（实测）
+
+四管线挂在 ISP 上，不同输出走不走得到这里并不一样。下表只写**实际拍过并确认**的项，没测的一律写「未测」，不做推测。
+
+| 输出 | LUT 生效 | 依据 |
+|---|---|---|
+| 实时取景 / EVF | ✔ | 目视确认 |
+| 直出 JPEG | ✔ | 同场景开关对比 |
+| RAW（.ARW） | **未测** | — |
+| 视频（XAVC S） | **未测** | — |
+| HDMI 外录 | **未测** | — |
+| S-Log / HLG 下 | **未测** | — |
+
+样张（同场景、同参数、同白平衡，LUT 关 / 开各一份 JPEG + RAW，保留 EXIF）目前还没有整理，也还没有放进 Releases。这一项是空缺，后续补上。
 
 ---
 
@@ -38,11 +76,23 @@
 
 ## 相对上游改了什么
 
-- **产物换代**：`demo_native_tab7_ram.so` 从 160,180 B 换成 **332,228 B** 完整版（Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫）；`a7r3_fl4.ko` 换成 **17,284 B 双缓冲热加载版**，取消原先 8 次刷新上限
-- **`m2_deploy.py` 大幅扩展**（7,962 → 13,119 B，+139 行）：stdout/stderr 日志镜像、pyusb 缺失导致的符号丢失修复、LUT 自动加载与风格包上传、`looks.bin` 覆盖、`.no_lut` / `.diag` 标记开关、异常栈捕获、`os._exit` 跳过 libusb finalizer
-- **新增 `quit.py`**：上游没有「退出插件」入口
-- **`deploy_ram.py`**：`cmd_probe_lut` 增加 `rmmod` 30 秒超时保护与 `/proc/modules` 卸载复核；`--lut-bundle` 默认路径改为 `prebuilt/lut/default-18-film.bin`
-- **自带 `android/A7R3Probe/`**：一套安卓前端（首页 / 注入页 / 照片浏览），和上游社区的 A7R3 Pro 方案（[PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3)，未合并）互相独立
+**产物换代**
+
+| 文件 | 上游 | 本仓库 |
+|---|---:|---:|
+| `demo_native_tab7_ram.so` | 160,180 B | **332,228 B**（Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫） |
+| `a7r3_fl4.ko` | 17,408 B | **17,284 B**（双缓冲热加载，取消原先 8 次刷新上限） |
+| `a7r3_lut_probe.ko` | 3,856 B | 3,856 B（未改） |
+| `prebuilt/default-18.bin` | 38,832 B（`prebuilt/` 根） | 改名并移到 `prebuilt/lut/default-18-film.bin` |
+
+另有一个 **141,096 B 的中间过渡版**（v1.0 时期基于上游基础版构建、还没有 LUT 页），保留在 `prebuilt/archive/` 作回退件，与上面的换代不是同一条线。
+
+**代码**
+
+- `m2_deploy.py`（7,962 → 13,119 B）：stdout / stderr 日志镜像、pyusb 缺失导致的符号丢失修复、LUT 自动加载与风格包上传、`looks.bin` 覆盖、标记文件开关、异常栈捕获、`os._exit` 跳过 libusb finalizer
+- 新增 `quit.py`：上游没有「退出插件」入口
+- `deploy_ram.py`：`cmd_probe_lut` 增加 `rmmod` 超时保护与 `/proc/modules` 卸载复核；`--lut-bundle` 默认路径改为 `prebuilt/lut/default-18-film.bin`
+- 自带 `android/A7R3Probe/`：一套安卓前端，与上游社区的 A7R3 Pro 方案（[PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3)，未合并）互相独立
 
 逐个文件的差异与行数见 [CHANGELOG.md](CHANGELOG.md#相对上游的完整差异)。
 
@@ -54,22 +104,28 @@
 |---|---|
 | 第 7 类 第 1 页 | 拓展菜单主页、双显 HUD、画幅遮罩 |
 | 第 7 类 第 2 页 | 触摸手势、对焦辅助 |
-| 第 7 类 第 3 页 | **自定义 LUT**：18 组内置电影风格 + 强度 / 对比度 / 饱和度 / 褪色，同步作用于实时取景、EVF 与直出 JPEG |
+| 第 7 类 第 3 页 | **自定义 LUT**：18 组内置电影风格 + 强度 / 对比度 / 饱和度 / 褪色 |
 | 全局 | 4 个快门音效、回放残影守卫 |
 
 ---
 
 ## 部署
 
-注入方式二选一，产物相同。
+**默认只注入菜单**。LUT 需要显式开启，因为开了就不能机内卸载。
 
 ### A. 电脑注入（Windows）
 
 需要：Python 3.10+、USB 线、Zadig（装 libusb 驱动）。
 
-1. `pip install -r requirements.txt`
-2. 相机 USB 设为「大容量存储」，用 Zadig 把设备驱动换成 libusb
-3. `python tools/deploy_ram.py deploy --with-lut --lut-bundle prebuilt/lut/default-18-film.bin`
+```powershell
+pip install -r requirements.txt
+
+# 只注菜单（推荐先试这个）
+python tools/deploy_ram.py deploy
+
+# 加 LUT（开了要拔电池才能清）
+python tools/deploy_ram.py deploy --with-lut --lut-bundle prebuilt/lut/default-18-film.bin
+```
 
 完整步骤见 **[docs/INSTALL_PC.md](docs/INSTALL_PC.md)**。
 
@@ -82,20 +138,20 @@
 3. 相机开蓝牙 → 拔电池冷启动 → USB 设为「大容量存储」
 4. OTG 接手机，打开 A7R3 Probe → 注入 → 一键注入
 
+App 里的「启用 LUT」是独立开关，默认关。打开后界面会提示需要拔电池才能清除。
+
 完整步骤见 **[docs/INSTALL_ANDROID.md](docs/INSTALL_ANDROID.md)**。
 
 ---
 
 ## 注意事项
 
-**这几条不照做会失败，甚至可能出问题。**
-
-1. **固件必须是 v3.10**。程序有型号与版本校验，不匹配会主动拒绝，不会写入任何东西。
-2. **相机蓝牙必须打开**。Sony 的 BTUtils 只在蓝牙启用时才挂载 `/tmp_bt` tmpfs，注入引擎写文件依赖这个挂载点。蓝牙关着时脚本会自己挂一个，但 `im.elf` 的文件服务句柄对不上，写入必然超时。
+1. **固件必须是 v3.10**。校验不通过会直接拒绝，不会写入任何东西。
+2. **相机蓝牙必须打开**。这是最容易踩的坑——BTUtils 只在蓝牙启用时才挂 `/tmp_bt` tmpfs，注入引擎写文件依赖这个挂载点。蓝牙关着时脚本会自己挂一个，但 `im.elf` 的文件服务句柄对不上，写入会超时。
 3. **每次关机 / 拔电池后，拓展菜单就没了**。它只存在于内存里，想用就重新注入一次。
-4. **「退出插件」只能卸掉菜单主体**。LUT 内核模块 `a7r3_fl4.ko` 的 exit 指针是 0，`rmmod` 不生效，那部分钩子要拔电池才能清掉。
-5. **不要重复注入**。相机里已有实例时再注一次会报 `SDK_TAB7_BAD_ROOT` 和一堆 `*_MISMATCH`，拔电池冷启动再跑。
-6. **电量保持在 40% 以上**。低电量时相机可能在注入中途掉回充电模式，USB 断开。
+4. **LUT 内核模块无法机内卸载**。`exit` 指针为 0，`rmmod` 不生效，那部分钩子要拔电池才能清掉。
+5. **不要重复注入**。相机里已有实例时再注一次会报 `SDK_TAB7_BAD_ROOT`，拔电池冷启动再跑。
+6. **电量保持在 40% 以上**。
 7. **不要在注入过程中拔线**。写内存时中断，轻则本次失败，重则相机需要断电重启。
 
 ---
@@ -104,25 +160,25 @@
 
 **使用本工具即表示你已阅读并接受 [DISCLAIMER.md](DISCLAIMER.md) 的全部内容。**
 
-简要版：
+要点：
 
-- 本工具通过 USB Service Mode 操作相机的**运行内存**，属于**非官方手段**，Sony 不支持、不认可。
-- 虽然全程不写 Flash、不改固件文件，但**操作失误、意外断电、USB 中断仍有风险**，可能导致相机死机、需要拔电池，极端情况下存在损坏设备的可能性。
-- **一切后果由使用者自行承担**。作者与贡献者不对任何直接或间接损失负责。
-- 请勿用于商业用途或批量改装；由此产生的保修失效、法律责任等，与本项目无关。
+- 通过 USB Service Mode 操作相机**运行内存**，属于**非官方手段**，Sony 不支持、不认可
+- 全程不写 Flash、不改固件，但**操作失误、意外断电、USB 中断仍有风险**，可能导致相机死机或需要拔电池
+- **一切后果由使用者自行承担**
+- 请勿用于商业用途或批量改装
 
 ---
 
 ## 致谢
 
-- **Kevin2651486613** — 上游主项目作者。拓展菜单 SDK、Tab7 原生菜单宿主、LUT 内核模块、`ZVLOOK01` 加载链路、桌面端注入工具都是他的工作。本仓库的固件侧产物直接建立在这之上
-- **xyd779110951（rochelimit）** — 上游 [PR #1](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/1) 作者，`mobile/termux/` 整套安卓链路由他贡献：`keystone.py`（用 `llvm-mc` + `ld.lld` + `llvm-objcopy` 替代 Termux 缺失的 keystone，输出与真 keystone 逐字节一致，`selftest.py` 内置三组基准）、`inject.py`、`m1_switch.py`、`m2_deploy.py`、`selftest.py`。没有这套地基，本仓库的手机注入无从谈起
-- **玖熙（1445916）** — 上游 [PR #2](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/2) / [#4](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/4) 作者，研究出 A7R3 的 BCM4339 打通三层区域限制后可以跑 5GHz 热点（2.4G 72 Mbps → 5G 433 Mbps）；[PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3) 还附了 A7R3 Pro（Android OTG 注入器）的方案说明。这些探索为安卓注入路线提供了参考
+- **Kevin2651486613** — 上游主项目作者。拓展菜单 SDK、Tab7 原生菜单宿主、LUT 内核模块、`ZVLOOK01` 加载链路、桌面端注入工具都是他的工作
+- **xyd779110951（rochelimit）** — 上游 PR #1 作者，`mobile/termux/` 整套安卓链路由他贡献：`keystone.py`（用 `llvm-mc` + `ld.lld` + `llvm-objcopy` 替代 Termux 缺失的 keystone，输出与真 keystone 逐字节一致，`selftest.py` 内置三组基准）、`inject.py`、`m1_switch.py`、`m2_deploy.py`、`selftest.py`
+- **玖熙（1445916）** — 上游 PR #2 / #4 作者，研究出 A7R3 的 BCM4339 打通三层区域限制后可以跑 5GHz 热点（2.4G 72 Mbps → 5G 433 Mbps）；PR #3 还附了 A7R3 Pro（Android OTG 注入器）的方案说明
 - **ma1co** — Sony-PMCA-RE，USB Service Mode / Senser 协议研究的开路者
 - **dino2048** — ZV-E10-Custom-LUT，BIONZ X 4 管线 LUT 架构参考
 - **Bigrabbit057** — A7R3 双显 HUD 布局与显存结构研究
 - **Derek2011cc / chocotan / robinshie / DavidBuchanan314** 等 Sony 逆向社区研究者
-- **Termux / termux-api** 项目组，提供了安卓端 USB 文件描述符桥接能力
+- **Termux / termux-api** 项目组
 
 完整名单见 [CREDITS.md](CREDITS.md)。
 
@@ -148,6 +204,7 @@ a7r3-toolkit/
 ├── mobile/termux/          手机注入链路（inject.py / m2_deploy.py / quit.py）
 ├── android/A7R3Probe/      手机注入用的安卓前端（Java + 资源 + build.ps1）
 ├── docs/                   安装、架构、排错文档
+├── SHA256SUMS              产物哈希清单
 ├── README.md
 ├── CREDITS.md
 ├── DISCLAIMER.md

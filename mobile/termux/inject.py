@@ -26,27 +26,33 @@ def devices():
     return re.findall(r"/dev/bus/usb/\d+/\d+", proc.stdout or "")
 
 
-def run(device, script, timeout=900):
+def run(device, script, timeout=900, extra=()):
     print("\n>>> %s @ %s" % (script.name, device), flush=True)
+    cmd = "python3 -u " + str(script)
+    if extra:
+        cmd += " " + " ".join(extra)
     try:
-        return subprocess.run(["termux-usb", "-r", "-e",
-                               "python3 -u " + str(script), device],
+        return subprocess.run(["termux-usb", "-r", "-e", cmd, device],
                               timeout=timeout).returncode
     except Exception as exc:
         print("launch failed:", exc)
         return -1
 
 
-def deploy_any(found):
+def deploy_any(found, extra=()):
     """Try the deploy step on each candidate; stop at the first success."""
     for dev in found:
-        if run(dev, M2) == 0:
+        if run(dev, M2, extra=extra) == 0:
             return True
     return False
 
 
 def main():
     print("=== A7R3 pure-RAM injector (Termux, no root) ===")
+    # Menu-only by default. --with-lut loads a7r3_fl4.ko, which cannot be
+    # unloaded in-place - only a power cycle clears it.
+    extra = ("--with-lut",) if "--with-lut" in sys.argv else ()
+    print("mode:", "menu + LUT（需拔电池才能清除）" if extra else "仅菜单（可机内退出）")
     # termux-usb splits the -e command on whitespace, so quoting cannot save us.
     for script in (M1, M2):
         if " " in str(script):
@@ -61,7 +67,7 @@ def main():
     print("devices:", " ".join(found))
 
     # Fast path: the camera may already be in Service Mode (e.g. after a retry).
-    if deploy_any(found):
+    if deploy_any(found, extra):
         print("\n[OK] press MENU on the camera -> 7th tab")
         return 0
 
@@ -89,7 +95,7 @@ def main():
     if not targets:
         targets = devices()
 
-    if deploy_any(targets):
+    if deploy_any(targets, extra):
         print("\n[OK] press MENU on the camera -> 7th tab")
         return 0
     print("\n[FAILED] power-cycle the camera and try again")

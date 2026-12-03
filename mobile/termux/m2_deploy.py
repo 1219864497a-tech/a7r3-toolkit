@@ -199,7 +199,7 @@ def _interface0_setting0(dev, handle):
     return next(iter(itf.iterSettings()), None)
 
 
-def main(fd):
+def main(fd, with_lut=False):
     log_path = os.path.join(os.path.expanduser("~"), "m2.log")
     try:
         sys.stdout = _TeeOut(sys.stdout, log_path)
@@ -294,6 +294,27 @@ def main(fd):
     def sh(cmd, timeout=15):
         return shell_command(device, cmd, timeout=timeout)
 
+    # Pre-flight: refuse to deploy on top of a live instance. Re-injecting over
+    # an existing addon yields SDK_TAB7_BAD_ROOT plus a wall of *_MISMATCH, and
+    # the only recovery is a battery pull - so fail early and say exactly that.
+    try:
+        pid_words = sh("/bin/busybox pidof im.elf", timeout=5).split()
+    except Exception:
+        pid_words = []
+    if pid_words:
+        try:
+            hits = sh(
+                "/bin/busybox cat /proc/%s/maps 2>/dev/null | /bin/busybox grep -c addon_ram || true" % pid_words[0],
+                timeout=8,
+            )
+            mapped = int(hits.strip().splitlines()[-1]) if hits.strip() else 0
+        except Exception:
+            mapped = 0
+        if mapped > 0:
+            print("ALREADY_INJECTED: im.elf 里已有 addon_ram* 映射（%d 段）。" % mapped)
+            print("请关机拔电池冷启动后再注入，不要重复注入。")
+            return 8
+
     camera_backend = SenserPlatformBackend(SonySenserCamera(device))
     # The desktop flow runs this inside ensure_service_terminal(); the mobile path
     # calls cmd_deploy() directly, so keep the same fail-closed model gate here.
@@ -337,14 +358,30 @@ def main(fd):
     _override = ROOT / "looks.bin"
     if _override.is_file():
         lut_bundle = _override
-    # termux-usb spawns us through Termux:API, so shell env vars do not survive.
-    # The no-LUT switch is therefore a marker file, not A7R3_NO_LUT.
-    use_lut = lut_ko.is_file() and not (ROOT / ".no_lut").exists()
+    # Default is menu-only. LUT needs an explicit opt-in because the kernel
+    # module cannot be unloaded in-place - only a power cycle clears it.
+    # termux-usb spawns us through Termux:API, so shell env vars do not survive;
+    # the hard switch-off is a marker file, not A7R3_NO_LUT.
+    use_lut = with_lut and lut_ko.is_file() and not (ROOT / ".no_lut").exists()
     if use_lut and not lut_bundle.is_file():
         lut_bundle = None
     print("STG6 so", so_path.stat().st_size,
           "lut_ko", lut_ko.stat().st_size if use_lut else 0,
           "lut_bin", lut_bundle.stat().st_size if (use_lut and lut_bundle) else 0)
+    # Stage 1 probe before the 4-pipeline module goes in: it reads the pristine
+    # kernel to confirm all four hooks are writable, then unloads itself. Running
+    # it after a7r3_fl4 is loaded would match against already-patched addresses
+    # and report a false negative, so order matters.
+    if use_lut:
+        probe_ko = ROOT / "prebuilt" / "a7r3_lut_probe.ko"
+        if probe_ko.is_file():
+            print("STG6b LUT_PROBE")
+            probe_rc = deploy_ram.cmd_probe_lut(camera_backend, sh, probe_ko)
+            if probe_rc != 0:
+                print("[!] 四管线可写性检查未通过（rc=%d）。" % probe_rc)
+                print("    钩子可能未挂全，建议关机拔电池后再试。本次不加载 LUT。")
+                return probe_rc
+
     try:
         rc = deploy_ram.cmd_deploy(
             camera_backend,
@@ -365,11 +402,17 @@ def main(fd):
 
 
 if __name__ == "__main__":
+    # termux-usb appends the fd as the final argv; flags may sit before it.
+    _argv = sys.argv[1:]
+    _with_lut = "--with-lut" in _argv
+    _plain = [a for a in _argv if not a.startswith("--")]
+    _fd = int(_plain[-1]) if _plain else 0
+
     # Hard exit on purpose: libusb1 3.x finalizers assert on Python 3.14 during
     # interpreter shutdown and spray a scary (harmless) traceback after a
     # perfectly successful deploy. Skipping atexit keeps the log clean.
     try:
-        _rc = main(int(sys.argv[1]))
+        _rc = main(_fd, with_lut=_with_lut)
     except SystemExit as _e:
         _rc = int(_e.code or 0)
     except BaseException:

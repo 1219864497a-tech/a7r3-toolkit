@@ -54,16 +54,17 @@ Windows 默认给相机的驱动不能用，需要换成 libusb。
 
 双击根目录的 `一键注入拓展菜单.bat`。
 
-它会自动：切换 Service Mode → 认证 → 上传 `.so` → 加载 LUT 内核模块 → 上传风格包 → 校验钩子。
+它会自动：切换 Service Mode → 认证 → 上传 `.so` → 校验钩子（带 LUT 的完整流程与参数见下方命令行方式）。
 
 ### 方式 B：命令行
 
 ```powershell
-# 完整部署（含 LUT 内核模块与 18 组风格包）
-python tools/deploy_ram.py deploy --with-lut --lut-bundle prebuilt/lut/default-18-film.bin
+# 只注入菜单（默认行为，之后可随时用 quit 退出）
+python tools/deploy_ram.py deploy
 
-# 只注入菜单，不加载 LUT
-python tools/deploy_ram.py deploy --no-lut
+# 追加 LUT 内核模块与 18 组风格包
+# 注意：a7r3_fl4.ko 加载后无法机内卸载，只能拔电池清除
+python tools/deploy_ram.py deploy --with-lut --lut-bundle prebuilt/lut/default-18-film.bin
 
 # 查看 LUT 模块状态
 python tools/deploy_ram.py lut-stat

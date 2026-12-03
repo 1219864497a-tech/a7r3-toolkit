@@ -44,6 +44,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.BaseAdapter;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.ImageView;
@@ -134,6 +135,7 @@ public class MainActivity extends Activity {
     private String mPendingScript;
     private String mPendingLabel;
     private String mPendingDesc;
+    private String[] mPendingArgs = new String[]{};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -357,6 +359,24 @@ public class MainActivity extends Activity {
         subLp.topMargin = dp(6);
         card.addView(cardSub, subLp);
 
+        CheckBox lutBox = new CheckBox(this);
+        lutBox.setText("启用 LUT（加载内核模块）");
+        lutBox.setTextColor(C_TEXT);
+        lutBox.setTextSize(14);
+        lutBox.setChecked(false);
+        LinearLayout.LayoutParams lutLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lutLp.topMargin = dp(12);
+        card.addView(lutBox, lutLp);
+
+        TextView lutHint = new TextView(this);
+        lutHint.setText("默认只注菜单，随时可用「退出插件」还原。勾选后追加 insmod a7r3_fl4.ko"
+                + " 与 18 组风格包——该模块无法机内卸载，只能拔电池清除。");
+        lutHint.setTextColor(0xFFB25000);
+        lutHint.setTextSize(12);
+        lutHint.setLineSpacing(0, 1.2f);
+        card.addView(lutHint);
+
         TextView go = new TextView(this);
         go.setText("一键注入");
         go.setTextColor(0xFFFFFFFF);
@@ -368,7 +388,10 @@ public class MainActivity extends Activity {
         go.setClickable(true);
         go.setFocusable(true);
         go.setOnClickListener(v -> sendTermux("oneclick-inject.sh", "A7R3 注入",
-                "纯内存注入拓展菜单，不写 Flash"));
+                lutBox.isChecked()
+                        ? "纯内存注入 + LUT（需拔电池清除）"
+                        : "纯内存注入拓展菜单，不写 Flash",
+                lutBox.isChecked() ? new String[]{"--with-lut"} : new String[]{}));
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         btnLp.topMargin = dp(16);
@@ -1560,25 +1583,26 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ termux bridge
 
-    private void sendTermux(String script, String label, String desc) {
+    private void sendTermux(String script, String label, String desc, String... args) {
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(TERMUX_PERM) != PackageManager.PERMISSION_GRANTED) {
             mPendingScript = script;
             mPendingLabel = label;
             mPendingDesc = desc;
+            mPendingArgs = args == null ? new String[]{} : args;
             requestPermissions(new String[]{TERMUX_PERM}, REQ_TERMUX_PERM);
             return;
         }
-        dispatchTermux(script, label, desc);
+        dispatchTermux(script, label, desc, args);
     }
 
-    private void dispatchTermux(String script, String label, String desc) {
+    private void dispatchTermux(String script, String label, String desc, String... args) {
         Intent i = new Intent();
         i.setClassName("com.termux", "com.termux.app.RunCommandService");
         i.setAction("com.termux.RUN_COMMAND");
         i.putExtra("com.termux.RUN_COMMAND_PATH",
                 "/data/data/com.termux/files/home/a7r3/" + script);
-        i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{});
+        i.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", args == null ? new String[]{} : args);
         i.putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home");
         i.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
         i.putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0");
@@ -1600,7 +1624,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] perms, int[] results) {
         if (requestCode == REQ_TERMUX_PERM) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-                dispatchTermux(mPendingScript, mPendingLabel, mPendingDesc);
+                dispatchTermux(mPendingScript, mPendingLabel, mPendingDesc, mPendingArgs);
             } else {
                 log("!! 需要「Termux 运行命令」权限，否则点我没用");
                 setInjectPill("无权限", 0xFFFF3B30);
