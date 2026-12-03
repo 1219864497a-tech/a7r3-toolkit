@@ -1,14 +1,35 @@
-# 随仓库内置预编译插件 (`prebuilt/`)
+# 预编译产物 (`prebuilt/`)
 
-本目录随仓库直接附带纯原创、零 Sony 固件字节的预编译插件产物：
+本目录随仓库附带纯原创、零 Sony 固件字节的预编译产物。
 
-- **文件**：`demo_native_tab7_ram.so`
-- **对应版本**：`feat/native-tab7-a1` 最新纯 RAM 构建（基于 `v2.2.2-native-tab7` 主线演进，源码入口 [`src/entries/demo_native_tab7.c`](../src/entries/demo_native_tab7.c)）
-- **文件大小**：`141,096 bytes`
-- **SHA-256**：`1a413ec94d7ea71b0e7784c842aa881917a6c154cd09c8e0a750efe361a3613c`
+| 文件 | 大小 | SHA-256 | 说明 |
+|---|---:|---|---|
+| `demo_native_tab7_ram.so` | 332,228 B | `2605698275e5d531781478c2be026f7b41324eeed910b6f6936a8946aaacde2a` | 第 7 类拓展菜单主插件（含 Tab 7 Page 3 LUT 控制界面、4 个内置快门音效、回放残影守卫）。源码入口 [`src/entries/demo_native_tab7.c`](../src/entries/demo_native_tab7.c) |
+| `a7r3_fl4.ko` | 17,284 B | `f25a0356fb3dc6a4df3c959ab11f132a7bf3fcde4e7aedaaf27f65bc63c7a71a` | 纯 RAM 4 管线 LUT 内核模块（挂载于 `av-cam.bin` 色彩矩阵 / 系数 / 3D 网格 / Gamma），双缓冲热加载版 |
+| `a7r3_lut_probe.ko` | 3,856 B | `5b1e86873c28c1be5c9f8bdb2e87dcfa4bb13c8a154fd27627473921cd49fdff` | Stage 1 只读内核地址 / 指令指纹探针（6/6 匹配后自动 `rmmod`） |
+| `lut/default-18-film.bin` | 38,832 B | `3fd0abbdd301a5cea10615c1e3441b44a21e7f8682cae7505c0b615312ae15b7` | `ZVLOOK01` v1 风格包，18 组电影风格。注入时自动上传到 `/tmp_bt/a7r3_looks.bin` |
+| `archive/demo_native_tab7_ram_141096_upstream.so` | 141,096 B | `1a413ec94d7ea71b0e7784c842aa881917a6c154cd09c8e0a750efe361a3613c` | 回退件：上游基础版（无 LUT 页），随时可换回 |
 
-## 合规与使用说明
+## 选择规则
 
-1. **零专有资产**：本 `.so` 完全由本仓库基于 GPL-3.0 协议编写的原创 C 源码 freestanding 交叉编译生成，内部**不包含任何** Sony 固件二进制、系统字库或布局资产（水平仪+直方图同显载荷在运行时从用户自己的相机按需提取至 `/tmp_bt/dual_hud_payload.bin`）。
-2. **开箱即用**：普通用户直接双击根目录 `一键注入拓展菜单.bat` 时，如果本地 `build/demo_native_tab7_ram.so` 不存在，工具会自动直接使用 `prebuilt/demo_native_tab7_ram.so` 完成纯 RAM 注入——**无需联网拉取 `.so`，也无需安装 LLVM**。
-3. **开发者重新编译**：如修改过 `src/` 源码，运行 `python tools/a7r3_addon_console.py build` 或 `一键注入拓展菜单.bat --rebuild` 会编译生成新的 `build/demo_native_tab7_ram.so`；当 `build/demo_native_tab7_ram.so` 存在时将优先使用本地编译产物。
+工具按以下顺序找产物，找到即用：
+
+1. `build/` 下的本地编译版（开发者改过 `src/` 后重新编译时生成）
+2. `prebuilt/` 下的版本（本目录）
+
+安卓端由 `mobile/termux/m2_deploy.py` 直接指定 `prebuilt/` 路径，不读 `build/`。
+
+## 合规
+
+本目录所有产物均由本仓库基于 GPL-3.0 的原创 C 源码 freestanding 交叉编译生成，**不包含任何 Sony 固件二进制、系统字库或布局资产**。
+
+水平仪 + 直方图同显载荷在运行时从用户自己的相机按需提取到 `/tmp_bt/dual_hud_payload.bin`，不随仓库分发。
+
+## 重新编译
+
+```powershell
+python tools/a7r3_addon_console.py build     # .so
+python tools/build_lut_kmod.py               # .ko
+```
+
+产物输出到 `build/`，需要覆盖 `prebuilt/` 时手动复制。

@@ -16,7 +16,21 @@
 | [ma1co/Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) | Sony USB Service Mode / Senser 协议的先行研究（MIT） |
 | [dino2048/ZV-E10-Custom-LUT](https://github.com/dino2048/ZV-E10-Custom-LUT) | BIONZ X 4 管线自定义 LUT 架构、`ZVLOOK01` 包格式参考（MIT） |
 
-本仓库在上游基础上新增/修改的部分，见 [CHANGELOG.md](CHANGELOG.md)。
+本仓库在上游基础上新增/修改的部分，见下面一节和 [CHANGELOG.md](CHANGELOG.md#相对上游的完整差异)。
+
+---
+
+## 相对上游改了什么
+
+上游 `mobile/` 里**已经有基础安卓链路**（`inject.py` / `m1_switch.py` / `m2_deploy.py` / `selftest.py` / `keystone.py`）。本仓库是在此之上的移植与增强，主要改动：
+
+- **产物换代**：`prebuilt/demo_native_tab7_ram.so` 从 160,180 B 换成 **332,228 B** 完整版（Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫）；`a7r3_fl4.ko` 换成 **17,284 B 双缓冲热加载版**，取消原先 8 次刷新上限
+- **`m2_deploy.py` 大幅扩展**（7,962 → 13,119 B，+139 行）：stdout/stderr 日志镜像、pyusb 缺失导致的符号丢失修复、LUT 自动加载与风格包上传、`looks.bin` 覆盖、`.no_lut` / `.diag` 标记开关、异常栈捕获、`os._exit` 跳过 libusb finalizer
+- **新增 `quit.py`**：上游没有「退出插件」入口
+- **`deploy_ram.py`**：`cmd_probe_lut` 增加 `rmmod` 30 秒超时保护与 `/proc/modules` 卸载复核；`--lut-bundle` 默认路径改为 `prebuilt/lut/default-18-film.bin`
+- **新增 `android/A7R3Probe/`**：整套安卓前端（首页 / 注入页 / 照片浏览），上游没有
+
+逐个文件的差异与行数见 [CHANGELOG.md](CHANGELOG.md#相对上游的完整差异)。
 
 ---
 

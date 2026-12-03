@@ -808,10 +808,14 @@ def cmd_deploy(
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", nargs="?", default="deploy", choices=("deploy", "open", "status", "quit"))
+    ap.add_argument("action", nargs="?", default="deploy", choices=("deploy", "open", "status", "quit", "probe-lut", "lut-stat"))
     ap.add_argument("--so", type=Path, default=SDK_DIR / "build" / "demo_native_tab7_ram.so")
     ap.add_argument("--open", action="store_true", help="Open add-on card immediately after deploy")
     ap.add_argument("--force", action="store_true", help="Bypass PID/model/module safety checks")
+    ap.add_argument("--with-lut", action="store_true", help="insmod a7r3_fl4.ko in /tmp_bt before deploying .so")
+    ap.add_argument("--lut-ko", type=Path, default=SDK_DIR / "build" / "a7r3_fl4.ko")
+    ap.add_argument("--lut-bundle", type=Path, default=None, help="Optional ZVLOOK01 .bin bundle to upload to /tmp_bt/a7r3_looks.bin")
+    ap.add_argument("--probe-ko", type=Path, default=SDK_DIR / "build" / "a7r3_lut_probe.ko")
     args = ap.parse_args()
 
     require_usb_runtime()
@@ -821,6 +825,21 @@ def main() -> int:
         if not args.so.is_file() and args.so == default_build_so and prebuilt_so.is_file():
             args.so = prebuilt_so
         validate_arm32_shared_elf(args.so)
+        if args.with_lut:
+            default_lut_ko = SDK_DIR / "build" / "a7r3_fl4.ko"
+            prebuilt_lut_ko = SDK_DIR / "prebuilt" / "a7r3_fl4.ko"
+            if not args.lut_ko.is_file() and args.lut_ko == default_lut_ko and prebuilt_lut_ko.is_file():
+                args.lut_ko = prebuilt_lut_ko
+            validate_arm32_kmod_elf(args.lut_ko)
+            prebuilt_bundle = SDK_DIR / "prebuilt" / "lut" / "default-18-film.bin"
+            if args.lut_bundle is None and prebuilt_bundle.is_file():
+                args.lut_bundle = prebuilt_bundle
+    elif args.action == "probe-lut":
+        default_probe_ko = SDK_DIR / "build" / "a7r3_lut_probe.ko"
+        prebuilt_probe_ko = SDK_DIR / "prebuilt" / "a7r3_lut_probe.ko"
+        if not args.probe_ko.is_file() and args.probe_ko == default_probe_ko and prebuilt_probe_ko.is_file():
+            args.probe_ko = prebuilt_probe_ko
+        validate_arm32_kmod_elf(args.probe_ko)
 
     with open_usb_drivers() as driver:
         dev = ensure_service_terminal(driver, force=args.force)
@@ -828,7 +847,20 @@ def main() -> int:
         sh = lambda cmd, timeout=15: shell_command(dev, cmd, timeout=timeout)
 
         if args.action == "deploy":
-            return cmd_deploy(backend, sh, args.so, args.open, force=args.force)
+            return cmd_deploy(
+                backend,
+                sh,
+                args.so,
+                args.open,
+                force=args.force,
+                with_lut=args.with_lut,
+                lut_ko=args.lut_ko,
+                lut_bundle=args.lut_bundle,
+            )
+        if args.action == "probe-lut":
+            return cmd_probe_lut(backend, sh, args.probe_ko)
+        if args.action == "lut-stat":
+            return cmd_lut_stat(backend, sh)
         if args.action == "open":
             sh(": > /tmp_bt/addon_open")
             time.sleep(0.3)

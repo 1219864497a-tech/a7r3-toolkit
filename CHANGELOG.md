@@ -4,6 +4,58 @@
 
 ---
 
+## 相对上游的完整差异
+
+基线：[Kevin2651486613/a7r3-ram-extension-menu](https://github.com/Kevin2651486613/a7r3-ram-extension-menu) 的 `main` 分支。
+
+**上游本身已经包含 `mobile/` 安卓链路**（`inject.py` / `m1_switch.py` / `m2_deploy.py` / `selftest.py` / `keystone.py`），本仓库是在此之上的移植与增强，不是从零实现。
+
+### 产物
+
+| 文件 | 上游 | 本仓库 | 说明 |
+|---|---:|---:|---|
+| `prebuilt/demo_native_tab7_ram.so` | 160,180 B | **332,228 B** | 换成本地产线完整版：Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫 |
+| `prebuilt/a7r3_fl4.ko` | 17,408 B | **17,284 B** | 双缓冲热加载版，取消原先 8 次刷新上限 |
+| `prebuilt/a7r3_lut_probe.ko` | 3,856 B | 3,856 B | 未改动 |
+| `prebuilt/default-18.bin` | 38,832 B | → **`prebuilt/lut/default-18-film.bin`** | 移动目录并改名；`m2_deploy.py` 与 `deploy_ram.py` 的默认路径同步 |
+
+### 代码
+
+**`mobile/termux/m2_deploy.py`（7,962 → 13,119 B，+139 / −3 行）**
+
+- `_TeeOut`：把 stdout 镜像到 `~/m2.log`。`termux-usb` 会吞掉子进程输出，否则所有 `STG*` 日志丢失
+- `sys.stderr` 同样镜像，并在 `cmd_deploy` 外包 `traceback.print_exc()`，失败时日志里有完整调用栈
+- `_install_sha256_stub`：用 `hashlib` 顶掉 `Cryptodome.Hash.SHA256`
+- **pyusb 缺失修复**：`deploy_ram` 里 `from pmca.usb.driver.generic import libusb` 在 Termux 会失败，导致整块 import 中断、`SonySenserCamera` 等符号全变 `None`，部署时抛 `TypeError: 'NoneType' object is not callable`。改为在 `_USB_IMPORT_ERR` 之后把符号重新注回
+- **LUT 自动加载**：默认 `insmod prebuilt/a7r3_fl4.ko`，并上传 `prebuilt/lut/default-18-film.bin` 到 `/tmp_bt/a7r3_looks.bin`
+- **`~/a7r3/looks.bin` 覆盖**：放自己的 `ZVLOOK01` 包即可替换默认 18 组
+- **标记文件开关**：`.no_lut`（只注菜单）、`.diag`（挂载点 / shell 写 / SCSI `ep0`+`ep1` 自检）。不用环境变量——`termux-usb` 拉起的进程继承不到
+- **`os._exit` 硬退出**：libusb1 的 finalizer 在 Python 3.14 解释器退出时会断言失败，成功部署后也喷一段 traceback，改为跳过 atexit
+
+**`mobile/termux/inject.py`（+1 / −1 行）**
+
+- `python3` → `python3 -u`，避免子进程输出被缓冲吞掉
+
+**`mobile/termux/quit.py`（新增）**
+
+- 上游没有「退出插件」入口。用 `termux-usb` 取 fd，写 `/tmp_bt/addon_quit`，由 `.so` 的 worker 逐项 disable hook
+
+**`tools/deploy_ram.py`（+27 / −13 行）**
+
+- `cmd_probe_lut`：`rmmod` 加 30 秒超时捕获，并在之后查 `/proc/modules` 复核探针是否真的卸载；返回码 0 / 2（仍在）/ 3（终端无响应）。上游是直接 `rmmod` 后 `return 0`，终端静默时无法判断
+- `main()`：`--lut-bundle` 的默认回退路径改为 `prebuilt/lut/default-18-film.bin`
+
+**`android/A7R3Probe/`（新增，上游没有安卓前端）**
+
+- 首页 / 注入页 / 照片浏览三块，`MainActivity` 约 1,560 行
+- 通过 `com.termux.RUN_COMMAND` 调起 Termux，`build.ps1` 免 Gradle 构建（aapt2 → javac → d8 → zipalign → apksigner）
+
+### 文档（新增）
+
+`README.md`、`DISCLAIMER.md`、`CREDITS.md`、`CHANGELOG.md`、`docs/INSTALL_ANDROID.md`、`docs/INSTALL_PC.md`、`docs/TROUBLESHOOTING.md`。上游的 `docs/ARCHITECTURE.md` 等保留原样。
+
+---
+
 ## v1.1 — 2026-12-04
 
 **首个完整功能版：LUT 四管线全链路跑通。**
