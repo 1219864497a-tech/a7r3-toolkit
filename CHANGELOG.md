@@ -8,7 +8,7 @@
 
 基线：[Kevin2651486613/a7r3-ram-extension-menu](https://github.com/Kevin2651486613/a7r3-ram-extension-menu) 的 `main` 分支。
 
-**上游本身已经包含 `mobile/` 安卓链路**（`inject.py` / `m1_switch.py` / `m2_deploy.py` / `selftest.py` / `keystone.py`），本仓库是在此之上的移植与增强，不是从零实现。
+**上游的 `mobile/` 安卓链路来自协作者 xyd779110951 的 [PR #1](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/1)**（`inject.py` / `m1_switch.py` / `m2_deploy.py` / `selftest.py` / `keystone.py`）。本仓库的手机注入是在这套地基上改的，不是从零实现。上游另有一条未合并的 A7R3 Pro 安卓注入器方案（玖熙 [PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3)），与本仓库的 `A7R3Probe` 相互独立。
 
 ### 产物
 
@@ -45,10 +45,11 @@
 - `cmd_probe_lut`：`rmmod` 加 30 秒超时捕获，并在之后查 `/proc/modules` 复核探针是否真的卸载；返回码 0 / 2（仍在）/ 3（终端无响应）。上游是直接 `rmmod` 后 `return 0`，终端静默时无法判断
 - `main()`：`--lut-bundle` 的默认回退路径改为 `prebuilt/lut/default-18-film.bin`
 
-**`android/A7R3Probe/`（新增，上游没有安卓前端）**
+**`android/A7R3Probe/`（新增）**
 
-- 首页 / 注入页 / 照片浏览三块，`MainActivity` 约 1,560 行
+- 本仓库自带一套安卓前端：首页 / 注入页 / 照片浏览三块，`MainActivity` 约 1,560 行
 - 通过 `com.termux.RUN_COMMAND` 调起 Termux，`build.ps1` 免 Gradle 构建（aapt2 → javac → d8 → zipalign → apksigner）
+- 与上游未合并的 A7R3 Pro 方案（PR #3）无代码关系
 
 ### 文档（新增）
 
