@@ -1,8 +1,31 @@
-# A7R3 Toolkit v1.1
+# A7R3 Toolkit v1.1.1
 
-给 **Sony α7R III（ILCE-7RM3，固件 v3.10）** 加第 7 类「拓展菜单」+ 自定义 LUT 的**纯 RAM 注入**发行包。
+尝试在 **Sony α7R III（ILCE-7RM3，固件 v3.10）** 上叠加第 7 类「拓展菜单」+ 自定义 LUT。这是非官方手段，能做什么、不能做什么写在下面。
 
-**不写 Flash、不改固件、不刷机**，断电即回原厂。
+不写 Flash、不改固件文件。所有改动只存在于运行内存，关机或拔电池即恢复原厂。
+
+---
+
+## 先明确：哪些能退，哪些只能拔电池
+
+| 组件 | 能否机内退出 | 退出方式 | 断电后 |
+|---|---|---|---|
+| 拓展菜单（Tab7 三页） | 能 | `quit.py` / App「退出插件」 | 消失 |
+| 快门音效 / 残影守卫 | 能，随菜单主体一并 disable | 同上 | 消失 |
+| LUT 四管线 `a7r3_fl4.ko` | **不能**，`exit` 指针为 0 | 仅断电 | 消失 |
+
+**本版起默认只注菜单**。LUT 需要显式开启（电脑 `--with-lut`，手机勾选「启用 LUT」）。
+
+---
+
+## 相比 v1.1 的变化
+
+- **默认不加载 LUT**：`m2_deploy.py` 新增 `--with-lut`，不再默认 `insmod a7r3_fl4.ko`
+- **注入前重复检查**：读 `/proc/<im.elf>/maps`，已有 `addon_ram*` 直接拒绝并提示拔电池（返回码 8）
+- **LUT 前置探针**：加载 `a7r3_fl4` 之前先跑 `a7r3_lut_probe.ko` 检查四管线可写性，失败则不加载
+- **APK 1.1.1**：注入页新增「启用 LUT（加载内核模块）」勾选项，默认不勾
+- **文档**：新增能力矩阵、前置条件对照表、LUT 作用范围（实测）表；未测项如实标注
+- **SHA256SUMS**：仓库根与发行包各一份
 
 ---
 
@@ -10,46 +33,31 @@
 
 | 文件 | 说明 |
 |---|---|
-| `apk/A7R3Probe-v1.1.apk` | 手机端前端（96 KB，versionCode 14） |
-| `termux/` | 手机注入链路（`setup.sh` + `a7r3.tar.gz`） |
-| `教程.html` | 完整图文教程，11 章 |
-| `使用说明.md` | 纯文字版说明 |
+| `apk/A7R3Probe-v1.1.apk` | 手机端前端，versionCode 15 / versionName 1.1.1 |
+| `termux/setup.sh` | Termux 端一键部署 |
+| `termux/a7r3.tar.gz` | 注入链路与固件侧产物 |
+| `教程.html` | 图文教程 |
+| `使用说明.md` | 纯文字版 |
+| `SHA256SUMS` | 本包内文件哈希 |
 
-固件侧产物（在 `a7r3.tar.gz` 内）：
-
-- `demo_native_tab7_ram.so` — 332,228 B，Tab7 三页菜单宿主（含 LUT 界面、4 音效、残影守卫）
-- `a7r3_fl4.ko` — 17,284 B，双缓冲热加载 LUT 内核模块
-- `a7r3_lut_probe.ko` — 3,856 B，只读探针
-- `lut/default-18-film.bin` — 38,832 B，18 组电影风格
+固件侧产物（在 tar.gz 内）：`.so` 332,228 B / `a7r3_fl4.ko` 17,284 B / 探针 3,856 B / LUT 包 38,832 B。
 
 ---
 
-## 两种注入方式，产物一致
+## 已知空缺
 
-- **电脑**：Windows + USB 线 + Python，`python tools/deploy_ram.py deploy --with-lut`
-- **手机**：安卓 8.0+ + OTG + Termux（免 root），App 里点「一键注入」
-
-详细步骤见仓库 [README](https://github.com/YN-error/a7r3-toolkit#部署)。
-
----
-
-## 必须注意
-
-1. **固件必须 v3.10**，不匹配会主动拒绝
-2. **相机蓝牙必须打开**——`/tmp_bt` 只有蓝牙启用时才由相机自己挂载，否则写入必然超时
-3. **关机 / 拔电池后菜单消失**，需要重新注入
-4. **不要重复注入**，会报 `SDK_TAB7_BAD_ROOT`
-5. 详见 [DISCLAIMER.md](https://github.com/YN-error/a7r3-toolkit/blob/main/DISCLAIMER.md)
+- LUT 对 **RAW / 视频 / HDMI 外录 / S-Log** 的作用尚未实测，README 中标为「未测」，不做推测
+- 样张（同场景开关对比）还没有整理，也没有放进 Releases
 
 ---
 
 ## 致谢
 
 - **Kevin2651486613** — 上游主项目，拓展菜单 SDK / 菜单宿主 / LUT 内核模块 / 加载链路的作者
-- **xyd779110951（rochelimit）** — `mobile/` 安卓链路原作者（上游 PR #1），含 `keystone.py` 用 `llvm-mc` + `ld.lld` 替代 Termux 缺失的 keystone
-- **玖熙（1445916）** — BCM4339 5GHz 热点研究（上游 PR #2/#4）、A7R3 Pro 安卓注入器方案（PR #3）
-- **ma1co** — Sony-PMCA-RE，USB Service Mode 协议先行研究
-- **dino2048** — ZV-E10-Custom-LUT，BIONZ X 4 管线 LUT 架构参考
+- **xyd779110951（rochelimit）** — `mobile/` 安卓链路原作者（上游 PR #1）
+- **玖熙（1445916）** — BCM4339 5GHz 热点研究（PR #2/#4）、A7R3 Pro 方案说明（PR #3）
+- **ma1co** — Sony-PMCA-RE
+- **dino2048** — ZV-E10-Custom-LUT
 
 完整名单见 [CREDITS.md](https://github.com/YN-error/a7r3-toolkit/blob/main/CREDITS.md)。
 
