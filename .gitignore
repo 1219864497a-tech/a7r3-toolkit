@@ -1,0 +1,51 @@
+# Build outputs & compiled binaries
+build/
+*.o
+*.elf
+*.out
+
+# Prebuilt artifacts ARE shipped here (pure-RAM payloads + LUT packs)
+*.so
+!prebuilt/demo_native_tab7_ram.so
+!prebuilt/archive/*.so
+*.bin
+!prebuilt/lut/*.bin
+prebuilt/lut/*.bin
+!prebuilt/lut/default-18-film.bin
+
+# Local developer paths & generated/proprietary local headers (NEVER commit)
+.env.local
+src/md3_demo_labels.h
+src/*.local.h
+*.local.h
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Runtime logs & temporary dumps
+*.log
+*.raw
+*.dump
+
+# Local firmware extractions (never commit Sony firmware binaries)
+firmware/
+extraction/
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local Claude Code instructions (not shared)
+CLAUDE.md
+
+# Local experimental R&D probes
+experiments/
+
+# Android build output
+android/A7R3Probe/out/

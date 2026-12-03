@@ -1,0 +1,15 @@
+# 统一换行：源码与脚本一律 LF，Windows 批处理用 CRLF
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制产物不做换行转换
+*.so binary
+*.ko binary
+*.bin binary
+*.png binary
+*.apk binary
+*.keystore binary
+*.exe binary
