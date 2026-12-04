@@ -48,3 +48,6 @@ experiments/
 # Android build output
 android/A7R3Probe/out/
 dist/
+
+build-assets/
+android/A7R3Probe/assets/
