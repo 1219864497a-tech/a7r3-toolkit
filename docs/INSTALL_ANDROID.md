@@ -37,7 +37,7 @@ LUT 内核模块的 `exit` 指针为 0，`rmmod` 不生效，这一部分没有�
 
 ## 1. 安装 APK
 
-从 [Releases](https://github.com/YN-error/a7r3-toolkit/releases) 下载 `A7R3Probe-v1.2.apk`，安装。
+从 [Releases](https://github.com/YN-error/a7r3-toolkit/releases) 下载最新的 `A7R3Probe-v1.2.1.apk`，安装。
 
 v1.2.0 已把裁剪版 CPython 3.14、keystone、libusb 全部打进 APK，**一个文件就够**。
 
