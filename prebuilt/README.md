@@ -4,11 +4,18 @@
 
 | 文件 | 大小 | SHA-256 | 说明 |
 |---|---:|---|---|
-| `demo_native_tab7_ram.so` | 332,228 B | `2605698275e5d531781478c2be026f7b41324eeed910b6f6936a8946aaacde2a` | 第 7 类拓展菜单主插件（含 Tab 7 Page 3 LUT 控制界面、4 个内置快门音效、回放残影守卫）。源码入口 [`src/entries/demo_native_tab7.c`](../src/entries/demo_native_tab7.c) |
+| `demo_native_tab7_ram.so` | 377,820 B | `cb61ee44fa5701ddc60bd1a0fd60ff72a4f6c2fb6142bb860e8d1b6100a512c5` | 第 7 类拓展菜单主插件（两页拓展菜单、LUT 控制界面、6 包固定扫描表、回放残影守卫）。源码入口 [`src/entries/demo_native_tab7.c`](../src/entries/demo_native_tab7.c) |
 | `a7r3_fl4.ko` | 17,284 B | `f25a0356fb3dc6a4df3c959ab11f132a7bf3fcde4e7aedaaf27f65bc63c7a71a` | 纯 RAM 4 管线 LUT 内核模块（挂载于 `av-cam.bin` 色彩矩阵 / 系数 / 3D 网格 / Gamma），双缓冲热加载版 |
 | `a7r3_lut_probe.ko` | 3,856 B | `5b1e86873c28c1be5c9f8bdb2e87dcfa4bb13c8a154fd27627473921cd49fdff` | Stage 1 只读内核地址 / 指令指纹探针（6/6 匹配后自动 `rmmod`） |
-| `lut/default-18-film.bin` | 38,832 B | `3fd0abbdd301a5cea10615c1e3441b44a21e7f8682cae7505c0b615312ae15b7` | `ZVLOOK01` v1 风格包，18 组电影风格。注入时自动上传到 `/tmp_bt/a7r3_looks.bin` |
+| `lut/a7r3_looks_sony.bin` | 21,584 B | `985ce1ae9c02ea51b969ce5b48340226a156e3c9dec339f6ea237d2d4a8ea7d0` | Sony 原厂 10 条 |
+| `lut/a7r3_looks_fuji.bin` | 25,896 B | `aea11c73fc5b6d1c4e303d29f83c6db45206c50ff3f9a45fdc9860e3b4bdb7ee` | Fuji 胶片 12 条 |
+| `lut/a7r3_looks_kodak.bin` | 32,364 B | `f4d79cee2b5eeeecfd14e94c58e3588b339001f1aa8e078be70bd8bf6f46c75a` | Kodak 胶片 15 条 |
+| `lut/a7r3_looks_leica.bin` | 25,896 B | `138d6b676248da3f53997fcfad4f865f9aca6914f2ac576329ca908a7f299b32` | Leica 风格 12 条 |
+| `lut/a7r3_looks_ricoh.bin` | 12,960 B | `630eb3deb861b3c79a59c14a363d63859fdd82ea19d137a0138d7cf674a9204a` | Ricoh 风格 6 条 |
+| `lut/a7r3_looks_panasonic-s5m2-classic.bin` | 10,804 B | `b76634d2310d1e1046e18c3ce95baa47ae4ee3d626abe277b34f0a42f53c35c4` | Lumix 经典 5 条 |
 | `archive/demo_native_tab7_ram_141096_upstream.so` | 141,096 B | `1a413ec94d7ea71b0e7784c842aa881917a6c154cd09c8e0a750efe361a3613c` | 回退件：上游基础版（无 LUT 页），随时可换回 |
+
+LUT 合计 6 包 60 条，注入时整目录上传到 `/tmp_bt/a7r3_looks_*.bin`，由主插件内置扫描表逐个识别。
 
 ## 选择规则
 

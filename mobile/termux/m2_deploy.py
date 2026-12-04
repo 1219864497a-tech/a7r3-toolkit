@@ -312,7 +312,7 @@ def main(fd, with_lut=False):
             mapped = 0
         if mapped > 0:
             print("ALREADY_INJECTED: im.elf 里已有 addon_ram* 映射（%d 段）。" % mapped)
-            print("请关机拔电池冷启动后再注入，不要重复注入。")
+            print("插件仍驻留内存，不能重复注入。请重启相机（关机再开）后重试。")
             return 8
 
     camera_backend = SenserPlatformBackend(SonySenserCamera(device))
@@ -353,21 +353,30 @@ def main(fd, with_lut=False):
 
     so_path = ROOT / "prebuilt" / "demo_native_tab7_ram.so"
     lut_ko = ROOT / "prebuilt" / "a7r3_fl4.ko"
-    lut_bundle = ROOT / "prebuilt" / "lut" / "default-18-film.bin"
-    # Drop your own ZVLOOK01 pack at ~/a7r3/looks.bin to override the bundled one.
+    lut_dir = ROOT / "prebuilt" / "lut"
+    lut_bundle = None
+    # Drop your own ZVLOOK01 pack at ~/a7r3/looks.bin to override the bundled set.
     _override = ROOT / "looks.bin"
     if _override.is_file():
         lut_bundle = _override
+        lut_dir = None
     # Default is menu-only. LUT needs an explicit opt-in because the kernel
     # module cannot be unloaded in-place - only a power cycle clears it.
     # termux-usb spawns us through Termux:API, so shell env vars do not survive;
     # the hard switch-off is a marker file, not A7R3_NO_LUT.
     use_lut = with_lut and lut_ko.is_file() and not (ROOT / ".no_lut").exists()
-    if use_lut and not lut_bundle.is_file():
-        lut_bundle = None
+    if use_lut and lut_bundle is None and not (lut_dir is not None and lut_dir.is_dir()):
+        lut_dir = None
+    n_packs = 0
+    lut_bytes = 0
+    if use_lut and lut_dir is not None:
+        for _p in sorted(lut_dir.glob("*.bin")):
+            n_packs += 1
+            lut_bytes += _p.stat().st_size
     print("STG6 so", so_path.stat().st_size,
           "lut_ko", lut_ko.stat().st_size if use_lut else 0,
-          "lut_bin", lut_bundle.stat().st_size if (use_lut and lut_bundle) else 0)
+          "lut_packs", n_packs if use_lut else 0,
+          "lut_bytes", lut_bytes if use_lut else 0)
     # Stage 1 probe before the 4-pipeline module goes in: it reads the pristine
     # kernel to confirm all four hooks are writable, then unloads itself. Running
     # it after a7r3_fl4 is loaded would match against already-patched addresses
@@ -391,6 +400,7 @@ def main(fd, with_lut=False):
             with_lut=use_lut,
             lut_ko=lut_ko if use_lut else None,
             lut_bundle=lut_bundle if use_lut else None,
+            lut_pack_dir=lut_dir if use_lut else None,
         )
     except Exception:
         import traceback
@@ -403,10 +413,20 @@ def main(fd, with_lut=False):
 
 if __name__ == "__main__":
     # termux-usb appends the fd as the final argv; flags may sit before it.
+    # 单 APK 版走 /proc/<ppid>/fd/<n> 重开，见 usbfd.resolve_fd。
+    from usbfd import resolve_fd
+
     _argv = sys.argv[1:]
     _with_lut = "--with-lut" in _argv
     _plain = [a for a in _argv if not a.startswith("--")]
-    _fd = int(_plain[-1]) if _plain else 0
+    _raw = int(_plain[-1]) if _plain else None
+    try:
+        _fd, _how = resolve_fd(_raw)
+    except RuntimeError as _exc:
+        print("usbfd: %s" % _exc, flush=True)
+        os._exit(11)
+    if _how != "inherited":
+        print("usbfd: %s" % _how, flush=True)
 
     # Hard exit on purpose: libusb1 3.x finalizers assert on Python 3.14 during
     # interpreter shutdown and spray a scary (harmless) traceback after a

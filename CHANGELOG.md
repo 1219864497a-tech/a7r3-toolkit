@@ -14,10 +14,10 @@
 
 | 文件 | 上游 | 本仓库 | 说明 |
 |---|---:|---:|---|
-| `prebuilt/demo_native_tab7_ram.so` | 160,180 B | **332,228 B** | 换成本地产线完整版：Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫 |
+| `prebuilt/demo_native_tab7_ram.so` | 160,180 B | **377,820 B** | 换成本地产线完整版：两页拓展菜单、6 包 LUT 扫描表、4 个快门音效、回放残影守卫 |
 | `prebuilt/a7r3_fl4.ko` | 17,408 B | **17,284 B** | 双缓冲热加载版，取消原先 8 次刷新上限 |
 | `prebuilt/a7r3_lut_probe.ko` | 3,856 B | 3,856 B | 未改动 |
-| `prebuilt/default-18.bin` | 38,832 B | → **`prebuilt/lut/default-18-film.bin`** | 移动目录并改名；`m2_deploy.py` 与 `deploy_ram.py` 的默认路径同步 |
+| `prebuilt/lut/` | 1 包 18 组 | → **6 包 60 条** | Sony / Fuji / Kodak / Leica / Ricoh / Lumix；按 `a7r3_looks_<brand>.bin` 整目录上传，主插件内置扫描表逐个识别 |
 
 ### 代码
 
@@ -57,6 +57,35 @@
 
 ---
 
+## v1.2.0 — 2026-12-05（UTC+8）
+
+**单 APK 全内置，LUT 扩到 6 包 60 条。** 这一版主要改手机端，相机侧只做产物同步。
+
+### 新增
+
+- **单 APK 内置运行时**：`A7R3Probe` v1.2.0（versionCode 16）不再依赖 Termux 与 Termux:API，内置裁剪版 CPython 3.14.10、keystone、libusb 与 usb1，注入逻辑全部在应用内完成
+- **LUT 扩到 6 包 60 条**：Sony 10 / Fuji 12 / Kodak 15 / Leica 12 / Ricoh 6 / Lumix 5，整目录上传到 `/tmp_bt/a7r3_looks_*.bin`
+- **界面重做**：纸色底、白卡黑边、紫色强调的「黑白漫画 / P5」方向；卡片撕纸边、页眉紫斜块与白描边五角星
+- **注入页说明可折叠**：「一键注入扩展菜单」与「启用 LUT」两段长说明默认收起，点箭头展开；LUT 不可卸载的风险常驻在外，不随折叠隐藏
+
+### 变更
+
+- 主插件 `.so` 332,228 → **377,820 B**（两页拓展菜单，6 包扫描表）
+- `m2_deploy.py` / `deploy_ram.py`：LUT 由单文件改为目录上传，保留 `a7r3_looks_<brand>.bin` 原名
+- `SHA256SUMS` 与 `prebuilt/README.md` 同步 6 包哈希
+
+### 修复
+
+- 旧版单包 `default-18-film.bin` 升级后残留：`PythonRuntime.ensure()` 启动时主动删除
+- 说明文字过长挤占按钮空间
+
+### 已知空缺
+
+- 本版 APK 的真机注入未在发布前重跑；6 包部署由电脑端链路验证通过
+- LUT 对 RAW / 视频 / HDMI 外录 / S-Log 的作用仍未实测
+- APK 构建工程未随仓库同步，Releases 只提供编译产物
+
+---
 ## v1.1.1 — 2026-12-03（UTC+8）
 
 行为调整：**默认只注入菜单，LUT 改为显式开启**。原因是 LUT 内核模块一旦加载就无法机内卸载，而此前手机端是默认加载、电脑端是默认不加载，两条路的默认值相反，手机反而是最容易误操作的一端。

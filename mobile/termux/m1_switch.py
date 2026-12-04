@@ -15,6 +15,7 @@ pmca tree, so the protocol is byte-for-byte identical to the desktop tool.
 """
 import hashlib
 import importlib.util
+import os
 import struct
 import sys
 import time
@@ -155,4 +156,16 @@ def _retry(fn, handle, ep, attempts=3):
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1])))
+    from usbfd import resolve_fd
+
+    _raw = int(sys.argv[1]) if len(sys.argv) > 1 else None
+    _fd, _how = resolve_fd(_raw)
+    if _how != "inherited":
+        print("usbfd: %s" % _how, flush=True)
+    _rc = main(_fd)
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(_rc)

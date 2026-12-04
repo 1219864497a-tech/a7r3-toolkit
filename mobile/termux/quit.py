@@ -5,6 +5,7 @@ Touches /tmp_bt/addon_quit, which the plugin's worker polls every 200 ms;
 it then disables every hook and returns the menu to stock. Nothing is written
 to flash and no code page is touched.
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -89,9 +90,21 @@ def main(fd):
         "/bin/busybox tail -n 12 /tmp_bt/addon.log 2>/dev/null || echo '(no log)'",
         timeout=8,
     ))
-    print("DONE: 已卸载。想再用就重新点『一键注入』")
+    print("DONE: 插件已停用，菜单已还原。代码段仍驻留内存，重启相机后彻底清除。")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1])))
+    from usbfd import resolve_fd
+
+    _raw = int(sys.argv[1]) if len(sys.argv) > 1 else None
+    _fd, _how = resolve_fd(_raw)
+    if _how != "inherited":
+        print("usbfd: %s" % _how, flush=True)
+    _rc = main(_fd)
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(_rc)

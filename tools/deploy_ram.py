@@ -641,16 +641,28 @@ def cmd_probe_lut(backend, sh, probe_ko: Path) -> int:
     return rc
 
 
-def ensure_fl4_kmod_loaded(backend, sh, lut_ko: Path, bundle_path: Path | None) -> None:
-    if bundle_path is not None:
+def ensure_fl4_kmod_loaded(backend, sh, lut_ko: Path, bundle_path: Path | None,
+                           pack_dir: Path | None = None) -> None:
+    packs = []
+    if pack_dir is not None and pack_dir.is_dir():
+        for p in sorted(pack_dir.glob("*.bin")):
+            data = p.read_bytes()
+            if len(data) < 24 or len(data) > 40960 or data[:8] != b"ZVLOOK01":
+                raise ValueError(f"无效的 ZVLOOK01 LUT 包: {p}")
+            packs.append((p.name, data))
+    elif bundle_path is not None:
         if not bundle_path.is_file():
             raise FileNotFoundError(f"找不到 LUT 包文件: {bundle_path}")
-        bdata = bundle_path.read_bytes()
-        if len(bdata) < 24 or len(bdata) > 40960 or bdata[:8] != b"ZVLOOK01":
+        data = bundle_path.read_bytes()
+        if len(data) < 24 or len(data) > 40960 or data[:8] != b"ZVLOOK01":
             raise ValueError(f"无效的 ZVLOOK01 LUT 包: {bundle_path}")
-        check_tmpbt_space(sh, len(bdata) + 4096)
-        upload_tmpbt(backend, sh, "/tmp_bt/a7r3_looks.bin", bdata)
-        print(f"[+] 已上传 /tmp_bt/a7r3_looks.bin ({len(bdata)} bytes)")
+        packs.append(("a7r3_looks.bin", data))
+    if packs:
+        check_tmpbt_space(sh, sum(len(d) for _, d in packs) + 4096)
+        for name, data in packs:
+            remote = "/tmp_bt/" + name
+            upload_tmpbt(backend, sh, remote, data)
+            print(f"[+] 已上传 {remote} ({len(data)} bytes)")
 
     mods = sh("/bin/busybox cat /proc/modules 2>/dev/null || true")
     if "a7r3_fl4 " in mods:
@@ -704,6 +716,7 @@ def cmd_deploy(
     with_lut: bool = False,
     lut_ko: Path | None = None,
     lut_bundle: Path | None = None,
+    lut_pack_dir: Path | None = None,
 ) -> int:
     require_usb_runtime()
     from ram_loader.build_ram_tools import (
@@ -718,7 +731,7 @@ def cmd_deploy(
     if with_lut:
         if lut_ko is None:
             lut_ko = SDK_DIR / "build" / "a7r3_fl4.ko"
-        ensure_fl4_kmod_loaded(backend, sh, lut_ko, lut_bundle)
+        ensure_fl4_kmod_loaded(backend, sh, lut_ko, lut_bundle, lut_pack_dir)
     check_tmpbt_space(sh, len(so_bytes) + 4096)
 
     pid = get_verified_im_pid(sh, force=force)
