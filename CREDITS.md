@@ -70,7 +70,7 @@ BIONZ X 4 管线自定义 LUT 架构、`ZVLOOK01` 二进制包格式、`0x7E57..
 
 ## 平台与工具
 
-- **Termux / termux-api** — 提供安卓端 USB 文件描述符桥接（`termux-usb`），让免 root 的 USB 访问成为可能
+- **Termux / termux-api** — 提供安卓端 USB 文件描述符桥接（`termux-usb`），v1.1 及更早的免 root 方案建立在这之上
 - **libusb / python-libusb1** — 底层 USB 访问
 - **LLVM / lld** — Termux 端的 ARM32 汇编与链接
 - **Android SDK / JDK** — APK 构建
@@ -81,12 +81,13 @@ BIONZ X 4 管线自定义 LUT 架构、`ZVLOOK01` 二进制包格式、`0x7E57..
 
 由 **YN404** 完成，详见 [CHANGELOG.md](CHANGELOG.md#相对上游的完整差异)。概括：
 
-- **固件侧产物换代**：`.so` 换成 332,228 B 完整版（Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫）；`a7r3_fl4.ko` 换成双缓冲热加载版
-- **18 组 LUT 风格包**编入发行版并接进注入链路（`ZVLOOK01` v1）
+- **固件侧产物换代**：`.so` 换成 377,820 B 完整版（两页拓展菜单、6 包 LUT 扫描表、4 个快门音效、回放残影守卫）；`a7r3_fl4.ko` 换成双缓冲热加载版
+- **6 包 60 条 LUT 风格包**编入发行版并接进注入链路（`ZVLOOK01` v1，按品牌分文件上传）
+- **单 APK 全内置**（v1.2.0）：内置裁剪版 CPython 3.14、keystone、libusb，手机端不再依赖 Termux
 - **手机注入链路增强**：日志镜像、pyusb 符号丢失修复、LUT 自动加载、标记文件开关、异常栈捕获、`quit.py` 退出入口
 - **定位并规避** `/tmp_bt` 挂载点与相机文件服务句柄不匹配导致的写入超时（蓝牙必须开）
 - **电脑注入链路**：补回 `deploy_ram.py` 丢失的 LUT CLI，`cmd_probe_lut` 加卸载复核
-- **`A7R3 Probe` 安卓前端**：界面、一键注入、退出插件、照片浏览
+- **`CinePivot`（包名 `com.a7r3.probe`）安卓前端**：界面、一键注入、退出插件、照片浏览
 - 发行包、教程与文档
 
 ---

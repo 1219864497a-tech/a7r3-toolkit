@@ -2,6 +2,8 @@
 
 按症状查。安卓与 Windows 通用的问题放在前面，平台特有的在后面。
 
+> **版本差异**：v1.2.0 起手机端是单 APK、内置运行时，不再经过 Termux。下面标「仅 v1.1 及更早」的段落只对旧版适用。
+
 ---
 
 ## 先确认相机 USB 状态
@@ -58,22 +60,29 @@ Sony 的 BTUtils 只在蓝牙启用时才把 `/tmp_bt` 挂成 tmpfs（`size=1024
 
 ---
 
-## 第 7 类第 3 页是空的
+## 第 7 类第 2 页「LUT 管理」里没有风格包
 
 1. 检查日志里有没有 `[+] insmod /tmp_bt/a7r3_fl4.ko 成功`
-2. 检查 `~/a7r3/.no_lut` 这个文件是否存在——存在就会跳过 LUT
-3. 看 `SDK_LUT_READY` 的值：`0x10012` = 18 组已加载，`0x10000` = 一组都没有
-4. 如果是 `0x10000`，检查 `prebuilt/lut/default-18-film.bin` 是否存在，或 `~/a7r3/looks.bin` 是否放了个坏包
+2. 看 `SDK_LUT_PACKS`：应为 `0x6`；是 `0x0` 说明一个包都没传上去
+3. 看 `SDK_LUT_READY`：`0x1000a` = 默认 Sony 10 条，`0x10005` = Lumix 5 条，`0x10000` = 当前包没加载
+4. 日志里应能看到 6 行 `[+] 已上传 /tmp_bt/a7r3_looks_*.bin`
+5. 全为 0 时，确认 `prebuilt/lut/` 下 6 个 `.bin` 都在，且每个文件头都是 `ZVLOOK01`
 
 ---
 
 ## 安卓端
 
+### 首次启动白屏 / 没反应（v1.2 起）
+
+首次启动要解压约 50 MB 运行时，3–5 秒内界面可能不响应。
+
+超过 30 秒还没出来：设置 → 应用 → CinePivot → 存储 → 清除数据，再打开一次。
+
 ### 提示 `no USB device`
 
 相机 USB 模式不对，或者线没插好。确认是**大容量存储**，不是「自动」或「MTP」。
 
-### `termux-usb -l` 返回空数组
+### `termux-usb -l` 返回空数组（仅 v1.1 及更早）
 
 Termux:API 被系统限制后台了。
 
@@ -87,21 +96,23 @@ adb shell appops set com.termux.api RUN_ANY_IN_BACKGROUND allow
 adb shell appops set com.termux.api START_FOREGROUND allow
 ```
 
-### 点「一键注入」后 Termux 没反应
+### 点「一键注入」后 Termux 没反应（仅 v1.1 及更早）
 
 检查 `~/.termux/termux.properties` 里有没有 `allow-external-apps=true`。没有就重跑一次 `bash setup.sh`。
 
-### 提示 `TypeError: 'NoneType' object is not callable`
+### 提示 `TypeError: 'NoneType' object is not callable`（仅 v1.1 及更早）
 
 引擎版本不对（缺 pyusb 兼容补丁）。删掉 `~/a7r3` 重新跑 `setup.sh`。
 
-### 提示签名冲突 / 应用未安装
+### 提示签名冲突 / 应用未安装（仅 v1.1 及更早）
 
 手机上已有别的来源的 Termux（应用商店版、F-Droid 版）。**先卸载所有 Termux 和 Termux:API**，再装包内的。
 
 ### 退出插件失败
 
-`~/a7r3/mobile/termux/quit.py` 缺失，或者相机不在连接状态。重跑 `setup.sh` 补文件。
+相机不在连接状态，或菜单主体已经不在内存里（重启过）。重新注入后再按「退出插件」。
+
+> v1.1 及更早还要确认 `~/a7r3/mobile/termux/quit.py` 存在。
 
 ---
 
@@ -146,6 +157,6 @@ pip install -r requirements.txt
 提 Issue 时请附上：
 
 - 相机固件版本（`MENU → 设置 → 版本`）
-- 完整日志：安卓在 `~/m2.log`，Windows 是控制台输出
+- 完整日志：手机 App 注入页的日志区，或 Windows 控制台输出
 - 相机 PID：安卓 `dumpsys usb | grep product_id`，Windows 设备管理器
 - 复现步骤

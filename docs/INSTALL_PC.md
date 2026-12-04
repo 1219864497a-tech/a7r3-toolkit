@@ -50,11 +50,11 @@ Windows 默认给相机的驱动不能用，需要换成 libusb。
 
 ## 3. 部署
 
-### 方式 A：一键注入（推荐）
+### 方式 A：一键注入（推荐，只注菜单）
 
 双击根目录的 `一键注入拓展菜单.bat`。
 
-它会自动：切换 Service Mode → 认证 → 上传 `.so` → 校验钩子（带 LUT 的完整流程与参数见下方命令行方式）。
+它会自动：切 Service Mode → 认证 → 上传 `.so` → 校验钩子 → 还原驱动。**这条路径不加载 LUT**；要 LUT 请走方式 B。
 
 ### 方式 B：命令行
 
@@ -62,9 +62,12 @@ Windows 默认给相机的驱动不能用，需要换成 libusb。
 # 只注入菜单（默认行为，之后可随时用 quit 退出）
 python tools/deploy_ram.py deploy
 
-# 追加 LUT 内核模块与 18 组风格包
+# 追加 LUT 内核模块与 6 包 60 条风格包（默认上传 prebuilt/lut/ 下全部 6 个）
 # 注意：a7r3_fl4.ko 加载后无法机内卸载，只能拔电池清除
-python tools/deploy_ram.py deploy --with-lut --lut-bundle prebuilt/lut/default-18-film.bin
+python tools/deploy_ram.py deploy --with-lut
+
+# 只想传其中几个包时，把需要的 .bin 放一个目录，指向它：
+# python tools/deploy_ram.py deploy --with-lut --lut-pack-dir D:\my-lut
 
 # 查看 LUT 模块状态
 python tools/deploy_ram.py lut-stat
@@ -79,7 +82,7 @@ python tools/deploy_ram.py probe-lut
 
 注入完成后拔线，相机按 `MENU`，顶栏最右侧出现第 7 类「拓展菜单」。
 
-第 3 页是 LUT 界面，应能看到「关闭」+ 18 组风格。
+第 2 页的「LUT 管理」里应能看到 6 个风格包（前提是这轮用了 `--with-lut`）。
 
 ---
 
