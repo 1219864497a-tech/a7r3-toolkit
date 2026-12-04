@@ -827,7 +827,8 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="Bypass PID/model/module safety checks")
     ap.add_argument("--with-lut", action="store_true", help="insmod a7r3_fl4.ko in /tmp_bt before deploying .so")
     ap.add_argument("--lut-ko", type=Path, default=SDK_DIR / "build" / "a7r3_fl4.ko")
-    ap.add_argument("--lut-bundle", type=Path, default=None, help="Optional ZVLOOK01 .bin bundle to upload to /tmp_bt/a7r3_looks.bin")
+    ap.add_argument("--lut-bundle", type=Path, default=None, help="Optional single ZVLOOK01 .bin bundle to upload as /tmp_bt/a7r3_looks.bin")
+    ap.add_argument("--lut-pack-dir", type=Path, default=None, help="Directory of per-brand ZVLOOK01 .bin packs, uploaded under their own names (default: prebuilt/lut)")
     ap.add_argument("--probe-ko", type=Path, default=SDK_DIR / "build" / "a7r3_lut_probe.ko")
     args = ap.parse_args()
 
@@ -844,8 +845,11 @@ def main() -> int:
             if not args.lut_ko.is_file() and args.lut_ko == default_lut_ko and prebuilt_lut_ko.is_file():
                 args.lut_ko = prebuilt_lut_ko
             validate_arm32_kmod_elf(args.lut_ko)
+            prebuilt_pack_dir = SDK_DIR / "prebuilt" / "lut"
+            if args.lut_pack_dir is None and prebuilt_pack_dir.is_dir():
+                args.lut_pack_dir = prebuilt_pack_dir
             prebuilt_bundle = SDK_DIR / "prebuilt" / "lut" / "default-18-film.bin"
-            if args.lut_bundle is None and prebuilt_bundle.is_file():
+            if args.lut_pack_dir is None and args.lut_bundle is None and prebuilt_bundle.is_file():
                 args.lut_bundle = prebuilt_bundle
     elif args.action == "probe-lut":
         default_probe_ko = SDK_DIR / "build" / "a7r3_lut_probe.ko"
@@ -869,6 +873,7 @@ def main() -> int:
                 with_lut=args.with_lut,
                 lut_ko=args.lut_ko,
                 lut_bundle=args.lut_bundle,
+                lut_pack_dir=args.lut_pack_dir,
             )
         if args.action == "probe-lut":
             return cmd_probe_lut(backend, sh, args.probe_ko)
