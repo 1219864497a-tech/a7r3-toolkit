@@ -57,6 +57,26 @@
 
 ---
 
+## v1.2.1 — 2026-12-05（UTC+8）
+
+维护版，功能与 v1.2.0 相同。
+
+### 变更
+
+- 发布 APK 关闭 `android:debuggable`，`run-as` 随之失效
+- APK 内置 `deploy_ram.py` 更新到带 `--lut-pack-dir` 的版本（v1.2.0 打包时，这个修复还没进仓库）
+
+### 仓库
+
+- `android/A7R3Probe/` 换成本版真实源码（`MainActivity` / `InkUi` / `PythonRuntime` / `UsbBridge`），不再是 v1.1.1 单 Activity 版
+- `build.ps1` 改为仓库内自包含，运行时资源放 `build-assets/`，不入库；缺失时先列清单再退出
+- 可复现性：同样资源构建出的 APK，88 个包内条目与发布产物逐字节一致，仅 zip 时间戳与签名块不同
+
+### 未验证
+
+- 关闭 debuggable 后的注入流程未接相机复测。Java 层启动、USB 枚举、界面都正常；Python 子进程要等相机 fd 才会启动，这一步没触发
+
+---
 ## v1.2.0 — 2026-12-05（UTC+8）
 
 **单 APK 全内置，LUT 扩到 6 包 60 条。** 这一版主要改手机端，相机侧只做产物同步。
