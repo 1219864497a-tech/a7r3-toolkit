@@ -12,7 +12,7 @@
 
 | 组件 | 能否机内退出 | 退出方式 | 断电后 |
 |---|---|---|---|
-| 拓展菜单（Tab7 三页） | **能** | `quit.py` 或 App「退出插件」，写 `/tmp_bt/addon_quit`，逐项还原 GOT / vptr | 消失 |
+| 拓展菜单（两页） | **能** | `quit.py` 或 App「退出插件」，写 `/tmp_bt/addon_quit`，逐项还原 GOT / vptr | 消失 |
 | 快门音效 / 残影守卫 | **能**，随菜单主体一并 disable | 同上 | 消失 |
 | LUT 四管线 `a7r3_fl4.ko` | **不能**。`exit` 指针为 0，`rmmod` 静默失败 | **仅断电** | 消失 |
 | 全部 | — | — | **回原厂** |
@@ -36,9 +36,9 @@
 
 | 组件 | 作用 | 落点 |
 |---|---|---|
-| `demo_native_tab7_ram.so` | 第 7 类拓展菜单宿主：三个页面、触摸手势、HUD、快门音效、LUT 控制界面 | 相机运行内存 |
+| `demo_native_tab7_ram.so` | 第 7 类拓展菜单宿主：两页菜单、触摸手势、HUD、快门音效、LUT 控制界面 | 相机运行内存 |
 | `a7r3_fl4.ko` | LUT 内核模块：挂载 BIONZ X 的 4 个色彩管线（色彩矩阵 / 系数 / 3D 网格 / Gamma） | 相机内核 |
-| `lut/default-18-film.bin` | `ZVLOOK01` 风格包，18 组电影风格 | 相机 `/tmp_bt/a7r3_looks.bin` |
+| `lut/` | 6 包 60 条 `ZVLOOK01` 风格包 | 相机 `/tmp_bt/a7r3_looks_*.bin` |
 | 注入器 | 把上面三样送进去 | 电脑或手机 |
 
 注入器负责的事情很窄：让相机进 USB Service Mode、把文件写进相机内存、触发加载。从实测看，电脑与手机两条路送入相机的是同一份产物。
@@ -80,10 +80,10 @@
 
 | 文件 | 上游 | 本仓库 |
 |---|---:|---:|
-| `demo_native_tab7_ram.so` | 160,180 B | **332,228 B**（Tab7 第 3 页 LUT 界面、4 个快门音效、回放残影守卫） |
+| `demo_native_tab7_ram.so` | 160,180 B | **377,820 B**（两页拓展菜单、6 包 LUT 扫描表、4 个快门音效、回放残影守卫） |
 | `a7r3_fl4.ko` | 17,408 B | **17,284 B**（双缓冲热加载，取消原先 8 次刷新上限） |
 | `a7r3_lut_probe.ko` | 3,856 B | 3,856 B（未改） |
-| `prebuilt/default-18.bin` | 38,832 B（`prebuilt/` 根） | 改名并移到 `prebuilt/lut/default-18-film.bin` |
+| `prebuilt/lut/` | 1 包 18 组 | **6 包 60 条**（Sony / Fuji / Kodak / Leica / Ricoh / Lumix） |
 
 另有一个 **141,096 B 的中间过渡版**（v1.0 时期基于上游基础版构建、还没有 LUT 页），保留在 `prebuilt/archive/` 作回退件，与上面的换代不是同一条线。
 
@@ -91,7 +91,7 @@
 
 - `m2_deploy.py`（7,962 → 13,119 B）：stdout / stderr 日志镜像、pyusb 缺失导致的符号丢失修复、LUT 自动加载与风格包上传、`looks.bin` 覆盖、标记文件开关、异常栈捕获、`os._exit` 跳过 libusb finalizer
 - 新增 `quit.py`：上游没有「退出插件」入口
-- `deploy_ram.py`：`cmd_probe_lut` 增加 `rmmod` 超时保护与 `/proc/modules` 卸载复核；`--lut-bundle` 默认路径改为 `prebuilt/lut/default-18-film.bin`
+- `deploy_ram.py`：`cmd_probe_lut` 增加 `rmmod` 超时保护与 `/proc/modules` 卸载复核；LUT 改为目录上传（`--lut-pack-dir`，默认 `prebuilt/lut`）
 - 自带 `android/A7R3Probe/`：一套安卓前端，与上游社区的 A7R3 Pro 方案（[PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3)，未合并）互相独立
 
 逐个文件的差异与行数见 [CHANGELOG.md](CHANGELOG.md#相对上游的完整差异)。
@@ -102,9 +102,8 @@
 
 | 位置 | 功能 |
 |---|---|
-| 第 7 类 第 1 页 | 拓展菜单主页、双显 HUD、画幅遮罩 |
-| 第 7 类 第 2 页 | 触摸手势、对焦辅助 |
-| 第 7 类 第 3 页 | **自定义 LUT**：18 组内置电影风格 + 强度 / 对比度 / 饱和度 / 褪色 |
+| 第 7 类 第 1 页 | 曝补波轮屏蔽、菜单触摸、原生 4:3、B 门 14-bit RAW、5GHz WiFi、相册焦点显示 |
+| 第 7 类 第 2 页 | 水平仪 + 直方图同显、遮罩、快门音效、LUT 调整 / LUT 管理、恢复全部默认设置 |
 | 全局 | 4 个快门音效、回放残影守卫 |
 
 ---
@@ -124,19 +123,18 @@ pip install -r requirements.txt
 python tools/deploy_ram.py deploy
 
 # 加 LUT（开了要拔电池才能清）
-python tools/deploy_ram.py deploy --with-lut --lut-bundle prebuilt/lut/default-18-film.bin
+python tools/deploy_ram.py deploy --with-lut
 ```
 
 完整步骤见 **[docs/INSTALL_PC.md](docs/INSTALL_PC.md)**。
 
 ### B. 手机注入（安卓，免 root）
 
-需要：安卓 8.0+、支持 OTG、OTG 转接线、能上网（装约 100 MB 依赖）。
+需要：安卓 8.0+、支持 OTG、OTG 转接线。
 
-1. 安装 `Termux`、`Termux:API`、`A7R3Probe` 三个 APK
-2. 解压发行包，在 Termux 里执行 `bash setup.sh`
-3. 相机开蓝牙 → 拔电池冷启动 → USB 设为「大容量存储」
-4. OTG 接手机，打开 A7R3 Probe → 注入 → 一键注入
+1. 安装 `A7R3Probe` 单个 APK（v1.2.0 起运行时已内置，不再需要 Termux）
+2. 相机开蓝牙 → 拔电池冷启动 → USB 设为「大容量存储」
+3. OTG 接手机，打开 CinePivot → 注入 → 一键注入
 
 App 里的「启用 LUT」是独立开关，默认关。打开后界面会提示需要拔电池才能清除。
 
