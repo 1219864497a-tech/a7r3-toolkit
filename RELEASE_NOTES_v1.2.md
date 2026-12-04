@@ -38,7 +38,9 @@ Sony 10 / Fuji 12 / Kodak 15 / Leica 12 / Ricoh 6 / Lumix 5。注入时按原名
 
 | 文件 | 说明 |
 |---|---|
-| `A7R3Probe-v1.2.apk` | 单 APK 全内置前端，versionCode 16 / versionName 1.2.0，12.25 MB |
+| `A7R3Probe-v1.2.apk` | 单 APK 全内置前端，versionCode 16 / versionName 1.2.0，12,840,607 B |
+
+`A7R3Probe-v1.2.apk` SHA-256：`565e9de19bff141c2a310fdc47b18c862ff5f4d21cdda0e94611b681218b0de2`
 
 APK 内置的固件侧产物：
 

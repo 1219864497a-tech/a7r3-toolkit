@@ -367,6 +367,7 @@ def main(fd, with_lut=False):
     use_lut = with_lut and lut_ko.is_file() and not (ROOT / ".no_lut").exists()
     if use_lut and lut_bundle is None and not (lut_dir is not None and lut_dir.is_dir()):
         lut_dir = None
+        print("[!] 未找到 prebuilt/lut/ 目录，本轮只加载 a7r3_fl4.ko，不会上传任何 LUT 包")
     n_packs = 0
     lut_bytes = 0
     if use_lut and lut_dir is not None:
