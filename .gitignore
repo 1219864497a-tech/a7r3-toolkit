@@ -47,3 +47,4 @@ experiments/
 
 # Android build output
 android/A7R3Probe/out/
+dist/
