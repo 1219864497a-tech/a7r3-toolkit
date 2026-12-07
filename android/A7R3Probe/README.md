@@ -105,3 +105,36 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 2. 切换后服务模式 `0x0336`，但需要**第二次 USB 授权**，超时会失败；
 3. 自动机型识别把 R3A 认成 A7R3，装了 A7R3 的 `.ko` → 内核 `-22` 拒绝；
 4. `find_card_mounts` 把所有 vfat 当卡，LUT 被拷进 `/etc /setting /cert /lens`。
+## 桌面项目发新版后，怎么同步这个 APK
+
+两个脚本，四步：
+
+1. 桌面仓库（A7R3A-expanded-menu）发版，确认 dist/addon_lut.so、prebuilt/a7r3_fl4_r3a*.ko、lut/*.bin 已更新；
+2. 同步资产（先 --dry 看差异）：
+
+   `powershell
+   python android/A7R3Probe/sync_r3a.py --dry
+   python android/A7R3Probe/sync_r3a.py
+   `
+
+   --repo 可指定桌面仓库路径（默认 %A7R3A_REPO% 或 C:\Users\12198\Desktop\A7R3A-拓展菜单）。
+   脚本会校验：.so 是 ELF、.ko 带 3.0.27 vermagic、LUT 是 ZVLOOK01 且合计 ≤ 64 looks。
+
+3. 提版本 + 构建（versionCode 自动 +1，改 UI 版本串，产出 out/A7R3Probe.apk）：
+
+   `powershell
+   $env:A7R3_JDK = "C:\tools\jdk21"
+   $env:A7R3_SDK = "C:\dsh workspace\android-sdk"
+   $env:A7R3_R8_JAR = "C:\dsh workspace\r8\r8-9.5.34.jar"
+   python android/A7R3Probe/release_a7r3a.py --version 1.4.1
+   `
+
+4. 发布（提交、推送、建 release、传 APK，tag = 1.4.1）：
+
+   `powershell
+   python android/A7R3Probe/release_a7r3a.py --version 1.4.1 --publish
+   `
+
+   发布用 git 里已保存的 GitHub 凭据；--repo-slug 可换目标仓库，--branch 默认 eat/a7r3a。
+
+只改文档、不动资产时，跳过第 2 步直接第 3、4 步即可。
