@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
         headBox.addView(inkRule, inkLp);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("v1.3.2");
+        subtitle.setText("v1.3.3");
         subtitle.setTextColor(0xFFB7B0A4);
         subtitle.setTextSize(12);
         subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -2197,7 +2197,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     setInjectPill("切换模式", C_BLUE);
-                    int fd = bridge.open(dev, 30000);
+                    int fd = bridge.open(dev, 60000);
                     if (fd < 0) {
                         log("!! 相机授权被拒绝或打开失败");
                         setInjectPill("失败", 0xFFFF3B30);
@@ -2213,7 +2213,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     setInjectPill("等待重枚举", C_BLUE);
-                    dev = bridge.waitForService(20000);
+                    dev = bridge.waitForService(30000);
                     if (dev == null) {
                         log("!! 相机没回到 Service Mode，拔插一次再试");
                         setInjectPill("失败", 0xFFFF3B30);
@@ -2221,7 +2221,7 @@ public class MainActivity extends Activity {
                     }
                 }
 
-                int fd = bridge.open(dev, 30000);
+                int fd = bridge.open(dev, 60000);
                 if (fd < 0) {
                     log("!! 打开 Service Mode 设备失败");
                     setInjectPill("失败", 0xFFFF3B30);

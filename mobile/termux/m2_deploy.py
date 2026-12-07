@@ -87,9 +87,13 @@ deploy_ram.SenserPlatformBackend = SenserPlatformBackend
 from pmca.usb.sony import SONY_ID_PRODUCT_SENSER, SONY_ID_VENDOR  # noqa: E402
 
 deploy_ram.SONY_ID_VENDOR = SONY_ID_VENDOR
-deploy_ram.SONY_ID_PRODUCT_SENSER = SONY_ID_PRODUCT_SENSER
+deploy_ram.SONY_ID_PRODUCT_SENSER = tuple(SONY_ID_PRODUCT_SENSER) + (0x0994,)
+# pmca 的 isSonySenserCamera() 读的是模块级列表，这里一并扩展，
+# 否则 SonySenserDevice / SenserPlatformBackend 会把 0x0994 当外人。
+import pmca.usb.sony as _pmca_sony  # noqa: E402
+_pmca_sony.SONY_ID_PRODUCT_SENSER = list(SONY_ID_PRODUCT_SENSER) + [0x0994]
 
-SENSER_PID = 0x0336
+SENSER_PIDS = (0x0336, 0x0994)   # 0x0336 = A7R3, 0x0994 = A7R3A
 
 
 class _TeeOut:
@@ -215,8 +219,9 @@ def main(fd, with_lut=False):
     dev = handle.getDevice()
     pid = dev.getProductID()
     print("STG1 pid 0x%04x" % pid)
-    if pid != SENSER_PID:
-        print("WRONG_DEVICE: not a Service Mode device - run the switch step first")
+    if pid not in SENSER_PIDS:
+        print("WRONG_DEVICE: 0x%04x 不是服务模式（A7R3 0x0336 / A7R3A 0x0994）" % pid)
+        print("  -> 先跑一次切换步骤（或重新插拔后再点注入）")
         return 9
 
     try:

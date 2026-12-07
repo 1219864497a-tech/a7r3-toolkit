@@ -26,7 +26,7 @@ import usb1
 ROOT = Path(__file__).resolve().parents[2]
 PMCA_USB = ROOT / "tools" / "vendor" / "pmca" / "usb"
 
-SENSER_PIDS = (0x02A9, 0x0336)      # Service Mode
+SENSER_PIDS = (0x02A9, 0x0336, 0x0994)   # 0x0336 = A7R3, 0x0994 = A7R3A
 MSC_PIDS = (0x0BFF, 0x0D99)         # 0BFF = A7R3, 0D99 = A7R3A
 AUTH_PACKET = 516  # cmd(2) + salt(2) + data(512)
 
@@ -60,7 +60,7 @@ def main(fd):
     handle = ctx.wrapSysDevice(fd)
     dev = handle.getDevice()
     pid = dev.getProductID()
-    print("M1 pid 0x%04x" % pid)
+    print("M1 pid 0x%04x (MSC=%s)" % (pid, pid in MSC_PIDS))
 
     if pid in SENSER_PIDS:
         print("ALREADY_SERVICE: camera is already in Service Mode, run m2/inject instead")

@@ -28,7 +28,8 @@ import java.util.concurrent.TimeUnit;
 final class UsbBridge {
 
     static final int VENDOR_SONY = 0x054C;
-    static final int PID_SENSER = 0x0336;   // Service Mode
+    static final int PID_SENSER = 0x0336;   // Service Mode (A7R3)
+    static final int PID_SENSER_A7R3A = 0x0994; // Service Mode (A7R3A)
     static final int PID_MSC = 0x0BFF;      // Mass Storage (A7R3)
     static final int PID_MSC_A7R3A = 0x0D99; // Mass Storage (A7R3A)
 
@@ -119,7 +120,9 @@ final class UsbBridge {
                     continue;
                 }
                 // Service Mode after the switch is 0x0336; older bodies use 0x02A9.
-                if (dev.getProductId() == PID_SENSER || dev.getProductId() == 0x02A9) {
+                if (dev.getProductId() == PID_SENSER
+                        || dev.getProductId() == PID_SENSER_A7R3A
+                        || dev.getProductId() == 0x02A9) {
                     log(String.format("[usb] 选中服务模式 %04x:%04x",
                             dev.getVendorId(), dev.getProductId()));
                     return dev;
