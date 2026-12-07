@@ -35,6 +35,16 @@ final class UsbBridge {
     private static final String ACTION_USB_PERM =
             "com.a7r3.probe.USB_PERMISSION";
 
+    /** 运行日志回调，由 MainActivity 注入；诊断期用。 */
+    static java.util.function.Consumer<String> LOGGER;
+
+    private static void log(String text) {
+        java.util.function.Consumer<String> sink = LOGGER;
+        if (sink != null) {
+            sink.accept(text);
+        }
+    }
+
     private final UsbManager mManager;
     private final Context mContext;
 
@@ -94,16 +104,29 @@ final class UsbBridge {
     /** 等 Service Mode 设备出现（m1 切换后相机会重新枚举）。 */
     UsbDevice waitForService(long timeoutMs) {
         long deadline = System.currentTimeMillis() + timeoutMs;
+        String lastSeen = "";
+        int polls = 0;
         while (System.currentTimeMillis() < deadline) {
+            polls++;
+            String now = describe();
+            if (!now.equals(lastSeen)) {
+                lastSeen = now;
+                log("[usb] 等待服务模式 #" + polls + " 可见: "
+                        + (now.isEmpty() ? "（无 Sony 设备）" : now));
+            }
             for (UsbDevice dev : mManager.getDeviceList().values()) {
                 if (dev.getVendorId() != VENDOR_SONY) {
                     continue;
                 }
                 // Service Mode after the switch is 0x0336; older bodies use 0x02A9.
                 if (dev.getProductId() == PID_SENSER || dev.getProductId() == 0x02A9) {
+                    log(String.format("[usb] 选中服务模式 %04x:%04x",
+                            dev.getVendorId(), dev.getProductId()));
                     return dev;
                 }
                 if (!isMsc(dev)) {
+                    log(String.format("[usb] 选中非 MSC 设备 %04x:%04x（%d 接口）",
+                            dev.getVendorId(), dev.getProductId(), dev.getInterfaceCount()));
                     return dev;      // 已不是大容量存储，交给 m2 认证
                 }
             }
@@ -114,6 +137,8 @@ final class UsbBridge {
                 return null;
             }
         }
+        log("[usb] 等待服务模式超时，最后可见: "
+                + (describe().isEmpty() ? "（无 Sony 设备）" : describe()));
         return null;
     }
 
@@ -122,12 +147,32 @@ final class UsbBridge {
         if (device == null) {
             return -1;
         }
-        if (!mManager.hasPermission(device) && !requestPermission(device, timeoutMs)) {
-            return -1;
+        log(String.format("[usb] 打开 %04x:%04x 已授权=%s",
+                device.getVendorId(), device.getProductId(), mManager.hasPermission(device)));
+        if (!mManager.hasPermission(device)) {
+            log("[usb] 请求授权，请在弹出的系统对话框点「允许」");
+            if (!requestPermission(device, timeoutMs)) {
+                log("[usb] 授权超时或被拒绝");
+                return -1;
+            }
+            log("[usb] 授权已获得");
         }
         close();
-        UsbDeviceConnection conn = mManager.openDevice(device);
+        UsbDeviceConnection conn = null;
+        for (int i = 0; i < 5 && conn == null; i++) {
+            conn = mManager.openDevice(device);
+            if (conn == null) {
+                log("[usb] openDevice 返回 null，重试 " + (i + 1));
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
         if (conn == null) {
+            log("[usb] openDevice 一直返回 null（设备可能已重新枚举）");
             return -1;
         }
         mHeld = conn;

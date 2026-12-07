@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
         headBox.addView(inkRule, inkLp);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("v1.3.1");
+        subtitle.setText("v1.3.2");
         subtitle.setTextColor(0xFFB7B0A4);
         subtitle.setTextSize(12);
         subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -2180,6 +2180,7 @@ public class MainActivity extends Activity {
                     setInjectPill("失败", 0xFFFF3B30);
                     return;
                 }
+                UsbBridge.LOGGER = this::log;
                 log("Sony 设备：" + (bridge.describe().isEmpty() ? "未发现" : bridge.describe()));
 
                 UsbDevice dev = bridge.findCamera();
