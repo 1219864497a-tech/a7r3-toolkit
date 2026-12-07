@@ -26,7 +26,7 @@ import usb1
 ROOT = Path(__file__).resolve().parents[2]
 PMCA_USB = ROOT / "tools" / "vendor" / "pmca" / "usb"
 
-SENSER_PIDS = (0x02A9, 0x0336, 0x0994)   # 0x0336 = A7R3, 0x0994 = A7R3A
+SENSER_PIDS = (0x02A9, 0x0336)      # Service Mode（A7R3A 同为 0x0336）
 MSC_PIDS = (0x0BFF, 0x0D99)         # 0BFF = A7R3, 0D99 = A7R3A
 AUTH_PACKET = 516  # cmd(2) + salt(2) + data(512)
 
