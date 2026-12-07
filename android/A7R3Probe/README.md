@@ -138,3 +138,15 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
    发布用 git 里已保存的 GitHub 凭据；--repo-slug 可换目标仓库，--branch 默认 eat/a7r3a。
 
 只改文档、不动资产时，跳过第 2 步直接第 3、4 步即可。
+## 版本策略
+
+调试期的构建**不升版本、不发 release**：
+
+| 概念 | 规则 |
+|---|---|
+| ersionCode | 每次重打包 +1（Android 覆盖安装要求单调递增），仅内部用 |
+| ersionName | 只在里程碑变更，如 1.5.0 |
+| GitHub Release | 只在里程碑打 tag + 发布；中间调试产物直接覆盖本地 APK |
+| 作废版本 | 发现问题的中间版本（如 1.4.x）直接删除 release 和 tag，不留在列表里 |
+
+当前正式版：**v1.5.0**（A7R3A 支持首个正式版）。
