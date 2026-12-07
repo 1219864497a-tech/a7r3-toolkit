@@ -318,7 +318,8 @@ def main(fd, with_lut=False):
     camera_backend = SenserPlatformBackend(SonySenserCamera(device))
     # The desktop flow runs this inside ensure_service_terminal(); the mobile path
     # calls cmd_deploy() directly, so keep the same fail-closed model gate here.
-    deploy_ram.check_camera_model(device)
+    # A7R3 and A7R3A pick different offsets and artifacts from here on.
+    model = deploy_ram.check_camera_model(device)
 
     # Optional pre-flight diagnostics: only runs when ~/a7r3/.diag exists.
     # Terminal traffic rides ep=1; file control defaults to ep=0, so the probe
@@ -351,9 +352,14 @@ def main(fd, with_lut=False):
         except Exception as exc:
             print("DIAG_SCSI_EP1 FAIL", type(exc).__name__, exc)
 
-    so_path = ROOT / "prebuilt" / "demo_native_tab7_ram.so"
-    lut_ko = ROOT / "prebuilt" / "a7r3_fl4.ko"
-    lut_dir = ROOT / "prebuilt" / "lut"
+    # Per-body artifacts: A7R3 uses the upstream menu .so + a7r3_fl4.ko,
+    # A7R3A uses this project's addon_lut.so + a7r3_fl4_r3a.ko.
+    paths = deploy_ram.model_paths(model)
+    so_path = paths["so"]
+    lut_ko = paths["ko"]
+    lut_dir = paths["lut_dir"]
+    probe_ko = paths["probe"]
+    probe_module = deploy_ram.MODEL_PROFILES[model]["probe_module"]
     lut_bundle = None
     # Drop your own ZVLOOK01 pack at ~/a7r3/looks.bin to override the bundled set.
     _override = ROOT / "looks.bin"
@@ -367,14 +373,14 @@ def main(fd, with_lut=False):
     use_lut = with_lut and lut_ko.is_file() and not (ROOT / ".no_lut").exists()
     if use_lut and lut_bundle is None and not (lut_dir is not None and lut_dir.is_dir()):
         lut_dir = None
-        print("[!] 未找到 prebuilt/lut/ 目录，本轮只加载 a7r3_fl4.ko，不会上传任何 LUT 包")
+        print("[!] 未找到 LUT 包目录 (%s)，本轮只加载内核模块，不会上传任何 LUT" % lut_dir)
     n_packs = 0
     lut_bytes = 0
     if use_lut and lut_dir is not None:
         for _p in sorted(lut_dir.glob("*.bin")):
             n_packs += 1
             lut_bytes += _p.stat().st_size
-    print("STG6 so", so_path.stat().st_size,
+    print("STG6 model", model, "so", so_path.stat().st_size,
           "lut_ko", lut_ko.stat().st_size if use_lut else 0,
           "lut_packs", n_packs if use_lut else 0,
           "lut_bytes", lut_bytes if use_lut else 0)
@@ -383,10 +389,19 @@ def main(fd, with_lut=False):
     # it after a7r3_fl4 is loaded would match against already-patched addresses
     # and report a false negative, so order matters.
     if use_lut:
-        probe_ko = ROOT / "prebuilt" / "a7r3_lut_probe.ko"
-        if probe_ko.is_file():
-            print("STG6b LUT_PROBE")
-            probe_rc = deploy_ram.cmd_probe_lut(camera_backend, sh, probe_ko)
+        if not probe_ko.is_file():
+            pass
+        elif model == "A7R3A":
+            # R3A probe is a DRYRUN build that always unloads itself; mismatches
+            # are a warning (the module refuses those sites on its own).
+            print("STG6b SITE_PROBE", probe_module)
+            probe_rc = deploy_ram.probe_sites_r3a(camera_backend, sh, probe_ko)
+            if probe_rc != 0:
+                print("[!] 站点探测有未匹配项（rc=%d）：可能不是 fw 1.00。" % probe_rc)
+                print("    继续注入，但未匹配的站点不会被挂钩。")
+        else:
+            print("STG6b LUT_PROBE", probe_module)
+            probe_rc = deploy_ram.cmd_probe_lut(camera_backend, sh, probe_ko, module=probe_module)
             if probe_rc != 0:
                 print("[!] 四管线可写性检查未通过（rc=%d）。" % probe_rc)
                 print("    钩子可能未挂全，建议关机拔电池后再试。本次不加载 LUT。")

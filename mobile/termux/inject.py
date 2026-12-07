@@ -48,11 +48,11 @@ def deploy_any(found, extra=()):
 
 
 def main():
-    print("=== A7R3 pure-RAM injector (Termux, no root) ===")
+    print("=== A7R3 / A7R3A pure-RAM injector (Termux, no root) ===")
     # Menu-only by default. --with-lut loads a7r3_fl4.ko, which cannot be
     # unloaded in-place - only a power cycle clears it.
     extra = ("--with-lut",) if "--with-lut" in sys.argv else ()
-    print("mode:", "menu + LUT（需拔电池才能清除）" if extra else "仅菜单（可机内退出）")
+    print("mode:", "menu + LUT（含自动合并/拷贝 LUT；内核模块需拔电池才能清除）" if extra else "仅菜单（可机内退出）")
     # termux-usb splits the -e command on whitespace, so quoting cannot save us.
     for script in (M1, M2):
         if " " in str(script):
