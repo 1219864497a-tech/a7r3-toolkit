@@ -838,8 +838,12 @@ def ensure_fl4_kmod_loaded(backend, sh, lut_ko: Path, bundle_path: Path | None,
             remote = "/tmp_bt/" + name
             upload_tmpbt(backend, sh, remote, data)
             print(f"[+] 已上传 {remote} ({len(data)} bytes)")
-        # One merged bundle on the RAM path: the menu loader reads this file
-        # directly, so LUT works even when the card is not writable from here.
+        # 逐包上传 + 写索引：菜单 .so 按索引把每个包当独立 pack 读，
+        # 于是「SD 卡 LUT 包」里仍有包名（单一合并包只会显示「全部」）。
+        index = "\n".join(name for name, _ in packs) + "\n"
+        upload_tmpbt(backend, sh, "/tmp_bt/a7r3_packs.txt", index.encode("utf-8"))
+        print(f"[+] 已写包索引 /tmp_bt/a7r3_packs.txt ({len(packs)} 个包)")
+        # 仍上传合并包：旧版 .so 只认这一个文件，作为兼容兜底。
         max_looks = MODEL_PROFILES[ACTIVE_MODEL]["max_ram_looks"]
         merged = merge_lut_packs(packs, max_looks=max_looks)
         if len(merged) <= MAX_TMPBT_UPLOAD_BYTES:
