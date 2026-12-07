@@ -29,7 +29,8 @@ final class UsbBridge {
 
     static final int VENDOR_SONY = 0x054C;
     static final int PID_SENSER = 0x0336;   // Service Mode
-    static final int PID_MSC = 0x0BFF;      // Mass Storage
+    static final int PID_MSC = 0x0BFF;      // Mass Storage (A7R3)
+    static final int PID_MSC_A7R3A = 0x0D99; // Mass Storage (A7R3A)
 
     private static final String ACTION_USB_PERM =
             "com.a7r3.probe.USB_PERMISSION";
@@ -51,6 +52,24 @@ final class UsbBridge {
         return mManager != null;
     }
 
+    /** 该 Sony 设备是不是大容量存储（PID 不固定，再按接口类兜底）。 */
+    static boolean isMsc(UsbDevice device) {
+        if (device == null || device.getVendorId() != VENDOR_SONY) {
+            return false;
+        }
+        int pid = device.getProductId();
+        if (pid == PID_MSC || pid == PID_MSC_A7R3A) {
+            return true;
+        }
+        for (int i = 0; i < device.getInterfaceCount(); i++) {
+            if (device.getInterface(i).getInterfaceClass()
+                    == UsbConstants.USB_CLASS_MASS_STORAGE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 找 Sony 相机：优先 Service Mode，其次 Mass Storage。 */
     UsbDevice findCamera() {
         UsbDevice msc = null;
@@ -58,12 +77,15 @@ final class UsbBridge {
             if (dev.getVendorId() != VENDOR_SONY) {
                 continue;
             }
-            int pid = dev.getProductId();
-            if (pid == PID_SENSER) {
+            if (dev.getProductId() == PID_SENSER) {
                 return dev;
             }
-            if (pid == PID_MSC && msc == null) {
-                msc = dev;
+            if (isMsc(dev)) {
+                if (msc == null) {
+                    msc = dev;
+                }
+            } else if (msc == null) {
+                msc = dev;   // 未知 PID 也先给 m1 试一次，由脚本自己判
             }
         }
         return msc;
@@ -74,8 +96,15 @@ final class UsbBridge {
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
             for (UsbDevice dev : mManager.getDeviceList().values()) {
-                if (dev.getVendorId() == VENDOR_SONY && dev.getProductId() == PID_SENSER) {
+                if (dev.getVendorId() != VENDOR_SONY) {
+                    continue;
+                }
+                // Service Mode after the switch is 0x0336; older bodies use 0x02A9.
+                if (dev.getProductId() == PID_SENSER || dev.getProductId() == 0x02A9) {
                     return dev;
+                }
+                if (!isMsc(dev)) {
+                    return dev;      // 已不是大容量存储，交给 m2 认证
                 }
             }
             try {
@@ -180,11 +209,6 @@ final class UsbBridge {
             } catch (Throwable ignored) {
             }
         }
-    }
-
-    /** 设备是否仍是 Mass Storage（0BFF）。 */
-    static boolean isMsc(UsbDevice device) {
-        return device != null && device.getProductId() == PID_MSC;
     }
 
     /** 打印当前可见的 Sony 设备，便于日志排查。 */

@@ -72,7 +72,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * v3: adds the Sony senser handshake that moves the camera from
- * mass-storage mode (PID 0x0BFF) into Service Mode (PID 0x0336).
+ * mass-storage mode (PID 0x0BFF / A7R3A 0x0D99) into Service Mode (PID 0x0336).
  *
  * The handshake is three challenge/response rounds plus a final status packet.
  * In MSC mode only the first 4 bytes of each challenge are hashed, so no key
@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
         headBox.addView(inkRule, inkLp);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("v1.3.0");
+        subtitle.setText("v1.3.1");
         subtitle.setTextColor(0xFFB7B0A4);
         subtitle.setTextSize(12);
         subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
