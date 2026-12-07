@@ -17,10 +17,17 @@
 
 `inject` 会读取机身型号并自动切换**偏移**和**随包文件**，不需要手动选：
 
-| 机型 | libdl `dlopen` / `dlerror` | libc `svc` | 菜单 SO | 内核模块 | RAM 里 look 上限 |
-| --- | --- | --- | --- | --- | --- |
-| ILCE-7RM3 (v3.10) | `0xBC9` / `0xE05` | `0x24F78` | `prebuilt/demo_native_tab7_ram.so` | `prebuilt/a7r3_fl4.ko` | 18 |
-| ILCE-7RM3A (fw 1.00) | `0xBB1` / `0xDED` | `0x24F78` | `prebuilt/r3a/addon_lut.so` | `prebuilt/r3a/a7r3_fl4_r3a.ko` | 64 |
+| 机型 | USB PID（MSC → 服务模式） | libdl `dlopen` / `dlerror` | libc `svc` | 菜单 SO | 内核模块 | RAM 里 look 上限 |
+| --- | --- | --- | --- | --- | --- | --- |
+| ILCE-7RM3 (v3.10) | `0x0BFF` → `0x0336` | `0xBC9` / `0xE05` | `0x24F78` | `prebuilt/demo_native_tab7_ram.so` | `prebuilt/a7r3_fl4.ko` | 18 |
+| ILCE-7RM3A (fw 1.00) | `0x0D99` → `0x0336` | `0xBB1` / `0xDED` | `0x24F78` | `prebuilt/r3a/addon_lut.so` | `prebuilt/r3a/a7r3_fl4_r3a.ko` | 64 |
+
+> **A7R3A 建议显式指定机型**：机身的 USB 型号串不一定能区分 R3A，自动识别会落到
+> A7R3 档（用错内核模块会 `patch or rollback failed: -22`）。
+>
+> ```bash
+> inject --with-lut --model A7R3A
+> ```
 
 - 型号读不到 / 不是这两台时**默认拒绝**，`--force` 才会按 A7R3 偏移硬上；
 - R3A 的两个文件都来自 `A7R3A-expanded-menu` 项目的 V1.32 构建，

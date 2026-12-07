@@ -85,3 +85,23 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
   `prebuilt/`、`prebuilt/r3a/` 下的 SO/KO/探针/LUT
 - LUT 6 包合并成单一 bundle 走 `/tmp_bt/a7r3_looks.bin`，并尝试复制到卡 `LUT/`
 - 版本号 1.3.0 / versionCode 18（同 debug 签名，可直接覆盖 v1.2.1 升级）
+
+## v1.3.6 变更（A7R3A 实机通过）
+
+| 项 | 内容 |
+|---|---|
+| 机型选择 | 注入页「机型」三档：自动 / A7R3 / A7R3A，记住选择。**A7R3A 必须手选**（机身 USB 型号串不区分 R3A，自动会落到 A7R3 档） |
+| USB PID | MSC：A7R3 `0x0BFF`、A7R3A `0x0D99`；服务模式都是 `0x0336` |
+| 授权 | 未授权时最多重试 3 次，日志打印 `[usb] 授权回调 granted=` |
+| LUT | A7R3A 合并 60 looks（内核上限 64），A7R3 18；合并包走 `/tmp_bt/a7r3_looks.bin` |
+| 拷卡 | 只认带 `DCIM` 的挂载点，排除 `/etc /setting /cert /lens /system /log` 等固件 vfat 分区 |
+
+实测（2026-12-07，ILCE-7RM3A fw 1.00）：手机 OTG 注入成功，
+相机侧 `cat=60 / en=11111 / mask=f`，第 7 大类菜单可正常使用。
+
+踩过的坑（按发现顺序）：
+
+1. MSC PID 写死 `0x0BFF` → A7R3A 是 `0x0D99`，App 报"找不到相机"；
+2. 切换后服务模式 `0x0336`，但需要**第二次 USB 授权**，超时会失败；
+3. 自动机型识别把 R3A 认成 A7R3，装了 A7R3 的 `.ko` → 内核 `-22` 拒绝；
+4. `find_card_mounts` 把所有 vfat 当卡，LUT 被拷进 `/etc /setting /cert /lens`。
