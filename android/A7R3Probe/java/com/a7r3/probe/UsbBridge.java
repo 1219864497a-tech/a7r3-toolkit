@@ -152,13 +152,24 @@ final class UsbBridge {
         }
         log(String.format("[usb] 打开 %04x:%04x 已授权=%s",
                 device.getVendorId(), device.getProductId(), mManager.hasPermission(device)));
-        if (!mManager.hasPermission(device)) {
-            log("[usb] 请求授权，请在弹出的系统对话框点「允许」");
-            if (!requestPermission(device, timeoutMs)) {
-                log("[usb] 授权超时或被拒绝");
-                return -1;
+        for (int attempt = 1; attempt <= 3 && !mManager.hasPermission(device); attempt++) {
+            log("[usb] 第 " + attempt + "/3 次请求授权：请在系统对话框点「允许」");
+            if (requestPermission(device, timeoutMs)) {
+                log("[usb] 授权已获得");
+                break;
             }
-            log("[usb] 授权已获得");
+            log("[usb] 第 " + attempt + " 次授权未返回"
+                    + (attempt < 3 ? "，1.5 秒后重试" : ""));
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (!mManager.hasPermission(device)) {
+            log("[usb] 授权失败：设备仍无权限");
+            return -1;
         }
         close();
         UsbDeviceConnection conn = null;
@@ -184,15 +195,11 @@ final class UsbBridge {
             close();
             return -1;
         }
-        // 直接接管 UsbManager 打开的那个 fd，不再 dup：libusb_wrap_sys_device
-        // 依赖 fd 上的 usbfs 状态（USBDEVFS_GET_CAPABILITIES），dup 出来的副本
-        // 在个别机型上会拿到 LIBUSB_ERROR_IO。清掉 FD_CLOEXEC 后子进程可继承。
         try {
             mDup = ParcelFileDescriptor.adoptFd(fd);
             Os.fcntlInt(mDup.getFileDescriptor(), OsConstants.F_SETFD, 0);
             return fd;
         } catch (Throwable t) {
-            // 清标志失败也继续：至少先让流程跑起来，错误会在 Python 侧暴露。
             return fd;
         }
     }
@@ -233,23 +240,34 @@ final class UsbBridge {
                 if (ACTION_USB_PERM.equals(intent.getAction())) {
                     mPermGranted = intent.getBooleanExtra(
                             UsbManager.EXTRA_PERMISSION_GRANTED, false);
+                    log("[usb] 授权回调 granted=" + mPermGranted);
                     mPermLatch.countDown();
                 }
             }
         };
         IntentFilter filter = new IntentFilter(ACTION_USB_PERM);
-        if (Build.VERSION.SDK_INT >= 33) {
-            mContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            mContext.registerReceiver(receiver, filter);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                mContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                mContext.registerReceiver(receiver, filter);
+            }
+        } catch (Throwable t) {
+            log("[usb] 注册授权回调失败: " + t);
+            return false;
         }
         try {
             PendingIntent pi = PendingIntent.getBroadcast(
                     mContext, 0, new Intent(ACTION_USB_PERM),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             mManager.requestPermission(device, pi);
-            return mPermLatch.await(timeoutMs, TimeUnit.MILLISECONDS) && mPermGranted;
+            boolean ok = mPermLatch.await(timeoutMs, TimeUnit.MILLISECONDS) && mPermGranted;
+            if (!ok) {
+                log("[usb] 授权等待结束 granted=" + mPermGranted);
+            }
+            return ok;
         } catch (Throwable t) {
+            log("[usb] requestPermission 异常: " + t);
             return false;
         } finally {
             try {
