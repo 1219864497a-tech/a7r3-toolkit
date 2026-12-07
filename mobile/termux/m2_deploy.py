@@ -199,7 +199,7 @@ def _interface0_setting0(dev, handle):
     return next(iter(itf.iterSettings()), None)
 
 
-def main(fd, with_lut=False):
+def main(fd, with_lut=False, force_model=None):
     log_path = os.path.join(os.path.expanduser("~"), "m2.log")
     try:
         sys.stdout = _TeeOut(sys.stdout, log_path)
@@ -320,7 +320,13 @@ def main(fd, with_lut=False):
     # The desktop flow runs this inside ensure_service_terminal(); the mobile path
     # calls cmd_deploy() directly, so keep the same fail-closed model gate here.
     # A7R3 and A7R3A pick different offsets and artifacts from here on.
-    model = deploy_ram.check_camera_model(device)
+    if force_model in ("A7R3", "A7R3A"):
+        deploy_ram.apply_model_profile(force_model)
+        model = force_model
+        print("[*] 机型（手动选择）: %s -> dlopen=%#x dlerror=%#x"
+              % (model, deploy_ram.LIBDL_DLOPEN_OFF, deploy_ram.LIBDL_DLERROR_OFF))
+    else:
+        model = deploy_ram.check_camera_model(device)
 
     # Optional pre-flight diagnostics: only runs when ~/a7r3/.diag exists.
     # Terminal traffic rides ep=1; file control defaults to ep=0, so the probe
@@ -435,7 +441,13 @@ if __name__ == "__main__":
 
     _argv = sys.argv[1:]
     _with_lut = "--with-lut" in _argv
-    _plain = [a for a in _argv if not a.startswith("--")]
+    _force_model = None
+    if "--model" in _argv:
+        _i = _argv.index("--model")
+        if _i + 1 < len(_argv):
+            _force_model = _argv[_i + 1]
+    _skip = {"--model", _force_model} if _force_model else {"--model"}
+    _plain = [a for a in _argv if not a.startswith("--") and a not in _skip]
     _raw = int(_plain[-1]) if _plain else None
     try:
         _fd, _how = resolve_fd(_raw)
@@ -449,7 +461,7 @@ if __name__ == "__main__":
     # interpreter shutdown and spray a scary (harmless) traceback after a
     # perfectly successful deploy. Skipping atexit keeps the log clean.
     try:
-        _rc = main(_fd, with_lut=_with_lut)
+        _rc = main(_fd, with_lut=_with_lut, force_model=_force_model)
     except SystemExit as _e:
         _rc = int(_e.code or 0)
     except BaseException:

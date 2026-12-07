@@ -87,7 +87,10 @@ public class MainActivity extends Activity {
     private static final String TAG = "A7R3PROBE";
     private static final int REQ_PICK_CAMERA = 1001;
     private static final String PREFS = "a7r3_probe";
+    /** auto / A7R3 / A7R3A：注入时传给 m2_deploy 的机型档。 */
+    private String mModel = "auto";
     private static final String KEY_TREE = "camera_tree";
+    private static final String KEY_MODEL = "model";
     private static final int PAGE_MAIN = 0;
     private static final int PAGE_INJECT = 1;
     private static final int PAGE_PHOTO = 2;
@@ -139,6 +142,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        mModel = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_MODEL, "auto");
         super.onCreate(savedInstanceState);
         mD = getResources().getDisplayMetrics().density;
         String savedTree = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -319,7 +323,7 @@ public class MainActivity extends Activity {
         headBox.addView(inkRule, inkLp);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("v1.3.5");
+        subtitle.setText("v1.3.6");
         subtitle.setTextColor(0xFFB7B0A4);
         subtitle.setTextSize(12);
         subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -703,6 +707,55 @@ public class MainActivity extends Activity {
             InkUi.collapse(lutHint, show, lutMore);
         };
 
+
+        TextView modelTitle = new TextView(this);
+        modelTitle.setText("机型");
+        modelTitle.setTextColor(C_TEXT);
+        modelTitle.setTextSize(13);
+        modelTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams modelTitleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modelTitleLp.topMargin = dp(12);
+        card.addView(modelTitle, modelTitleLp);
+
+        LinearLayout modelRow = new LinearLayout(this);
+        modelRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams modelRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modelRowLp.topMargin = dp(6);
+        card.addView(modelRow, modelRowLp);
+
+        final String[] modelKeys = {"auto", "A7R3", "A7R3A"};
+        final String[] modelNames = {"自动", "A7R3", "A7R3A"};
+        final TextView[] modelPills = new TextView[modelKeys.length];
+        for (int i = 0; i < modelKeys.length; i++) {
+            final String key = modelKeys[i];
+            TextView pill = new TextView(this);
+            pill.setText(modelNames[i]);
+            pill.setTextSize(13);
+            pill.setGravity(Gravity.CENTER);
+            pill.setPadding(dp(10), dp(7), dp(10), dp(8));
+            pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) {
+                plp.leftMargin = dp(6);
+            }
+            pill.setOnClickListener(v -> {
+                mModel = key;
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putString(KEY_MODEL, key).apply();
+                for (int k = 0; k < modelPills.length; k++) {
+                    paintModelPill(modelPills[k], modelKeys[k], modelNames[k]);
+                }
+                log("[*] 机型：" + (key.equals("auto") ? "自动识别" : key));
+            });
+            modelRow.addView(pill, plp);
+            modelPills[i] = pill;
+        }
+        for (int k = 0; k < modelPills.length; k++) {
+            paintModelPill(modelPills[k], modelKeys[k], modelNames[k]);
+        }
 
         TextView go = new TextView(this);
         go.setText("一键注入  ▶");
@@ -2116,6 +2169,15 @@ public class MainActivity extends Activity {
         return (int) (v * mD + 0.5f);
     }
 
+    private void paintModelPill(TextView pill, String key, String name) {
+        boolean on = key.equals(mModel);
+        pill.setText(on ? ("● " + name) : name);
+        pill.setTextColor(on ? 0xFFFFFFFF : C_TEXT);
+        pill.setBackground(on
+                ? rounded(C_RED, 3f, C_INK, 1.6f)
+                : rounded(0x00000000, 3f, C_INK, 1.2f));
+    }
+
     private GradientDrawable rounded(int fill, float radiusDp, int stroke, float strokeDp) {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.RECTANGLE);
@@ -2230,8 +2292,13 @@ public class MainActivity extends Activity {
                 String script = inject ? "m2_deploy.py" : "quit.py";
                 setInjectPill(inject ? "注入中" : "退出中", C_BLUE);
                 log(">>> " + script);
+                java.util.List<String> extraArgs = new java.util.ArrayList<>();
+                if (inject && !"auto".equals(mModel)) {
+                    extraArgs.add("--model");
+                    extraArgs.add(mModel);
+                }
                 int rc = PythonRuntime.run(MainActivity.this, script, bridge.descriptor(),
-                        withLut, 900, this::log);
+                        withLut, 900, this::log, extraArgs);
                 bridge.close();
                 if (rc == 0) {
                     setInjectPill(inject ? "注入完成" : "已退出", C_GREEN);

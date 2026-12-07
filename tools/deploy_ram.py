@@ -753,20 +753,39 @@ def merge_lut_packs(packs, max_looks: int = 64) -> bytes:
     return bytes(out)
 
 
+CARD_SKIP_PREFIXES = ("/etc", "/system", "/setting", "/lens", "/cert", "/log",
+                       "/tmp", "/proc", "/sys", "/dev", "/var", "/usr", "/bin")
+
+
 def find_card_mounts(sh) -> list[str]:
-    """Mount points the camera shell can see that look like an SD card."""
+    """只挑真正挂载了内存卡的目录。
+
+    机身固件把 /etc /setting /cert /lens 这些分区也挂成 vfat，按 fstype 收集会
+    把 LUT 拷到一堆系统分区里（实测出现过 /etc/LUT、/setting/LUT）。卡片上一定
+    有 DCIM（拍照目录），用它做判据，并排除系统路径。
+    """
     try:
         out = sh("/bin/busybox cat /proc/mounts 2>/dev/null || true")
     except Exception:
         return []
-    mounts = []
+    cands = []
     for line in out.splitlines():
         f = line.split()
-        if len(f) >= 3 and f[2].lower() in CARD_FILESYSTEMS:
-            mnt = f[1].replace("\\040", " ")
-            if mnt not in mounts:
-                mounts.append(mnt)
-    return mounts
+        if len(f) < 3 or f[2].lower() not in CARD_FILESYSTEMS:
+            continue
+        mnt = f[1].replace("\\040", " ")
+        if mnt.startswith(CARD_SKIP_PREFIXES):
+            continue
+        if mnt not in cands:
+            cands.append(mnt)
+    cards = []
+    for mnt in cands:
+        probe = sh(f"/bin/busybox ls {mnt}/DCIM >/dev/null 2>&1; echo D_$?")
+        if "D_0" in probe:
+            cards.append(mnt)
+    if not cards:
+        print("[!] 没找到带 DCIM 的卡挂载点，跳过拷卡（LUT 仍在 /tmp_bt，本次生效）")
+    return cards
 
 
 def push_lut_to_card(sh, names, quiet: bool = False) -> bool:
@@ -843,6 +862,8 @@ def ensure_fl4_kmod_loaded(backend, sh, lut_ko: Path, bundle_path: Path | None,
         upload_tmpbt(backend, sh, "/tmp_bt/a7r3_fl4.ko", ko_bytes)
         _run_insmod(sh, "/tmp_bt/a7r3_fl4.ko", "a7r3_fl4")
         print(f"[+] insmod {ACTIVE_MODEL} 内核模块成功 ({len(ko_bytes)} bytes)")
+        print(f"[*] 机型档 {ACTIVE_MODEL}: {lut_ko.name}, RAM LUT 上限 "
+              f"{MODEL_PROFILES[ACTIVE_MODEL]['max_ram_looks']} looks")
     print(sh("/bin/busybox dmesg | /bin/busybox grep a7r3_fl4 | /bin/busybox tail -n 10 || true"))
 
 
