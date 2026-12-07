@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
         headBox.setOrientation(LinearLayout.VERTICAL);
 
         TextView kicker = new TextView(this);
-        kicker.setText("SONY  ·  ILCE-7RM3");
+        kicker.setText("SONY  ·  ILCE-7RM3 / 7RM3A");
         kicker.setTextColor(0xFFFFFFFF);
         kicker.setTextSize(10);
         kicker.setLetterSpacing(0.18f);
@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
         headBox.addView(inkRule, inkLp);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("v1.2.1");
+        subtitle.setText("v1.3.0");
         subtitle.setTextColor(0xFFB7B0A4);
         subtitle.setTextSize(12);
         subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -686,8 +686,9 @@ public class MainActivity extends Activity {
         card.addView(lutWarn, warnLp);
 
         TextView lutHint = new TextView(this);
-        lutHint.setText("默认只注菜单，随时可用「退出插件」还原。勾选后追加 insmod a7r3_fl4.ko"
-                + " 与 6 包 60 条 LUT。");
+        lutHint.setText("默认只注菜单，随时可用「退出插件」还原。勾选后按机型加载内核模块"
+                + "（A7R3A: a7r3_fl4_r3a.ko / A7R3: a7r3_fl4.ko）并注入 LUT，"
+                + "A7R3A 60 条、A7R3 18 条。");
         lutHint.setTextColor(0xFF7A4A00);
         lutHint.setTextSize(11.5f);
         lutHint.setLineSpacing(0, 1.25f);

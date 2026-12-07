@@ -62,3 +62,26 @@ pwsh -File build.ps1
 
 - `targetSdk=28` 是刻意的：Android 10 起对 `targetSdk>=29` 的应用禁止在私有目录 `execve`，而本工具需要跑自带的 CPython。
 - v1.2.1 起 `android:debuggable="false"`，`run-as` 不可用，调试请自行改回。
+## 构建（无 PowerShell 7 / 新版 JDK 时）
+
+`build.ps1` 需要 PowerShell 7 与 JDK 17。只有 PowerShell 5.1 + 新 JDK（21）时用同一流程的 Python 版：
+
+```powershell
+$env:A7R3_JDK = "C:\tools\jdk21"
+$env:A7R3_SDK = "C:\dsh workspace\android-sdk"      # 需含 build-tools/34.0.0 与 platforms/android-34
+$env:A7R3_R8_JAR = "C:\dsh workspace\r8\r8-9.5.34.jar"   # 可选，见下
+python build_apk.py
+# 产物：out/A7R3Probe.apk
+```
+
+新 JDK 用 `javac 21 --release 8` 编出来的匿名内部类，会让 build-tools 34 自带的
+R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Google Maven
+上的新 R8 即可（`com.android.tools.r8.D8`，jar 直接 `-cp` 调用），不设
+`A7R3_R8_JAR` 时回退到 build-tools 自带 d8。
+
+## v1.3 变更（本仓库 fork）
+
+- 机型自动识别：`ILCE-7RM3` / `ILCE-7RM3A`，分别用各自的 libdl 偏移与
+  `prebuilt/`、`prebuilt/r3a/` 下的 SO/KO/探针/LUT
+- LUT 6 包合并成单一 bundle 走 `/tmp_bt/a7r3_looks.bin`，并尝试复制到卡 `LUT/`
+- 版本号 1.3.0 / versionCode 18（同 debug 签名，可直接覆盖 v1.2.1 升级）
