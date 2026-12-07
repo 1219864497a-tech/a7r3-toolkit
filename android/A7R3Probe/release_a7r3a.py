@@ -134,14 +134,21 @@ def notes(version: str, apk: Path, digest: str) -> str:
     return text
 
 
-def publish(version: str, apk: Path, digest: str, body: str, slug: str, branch: str) -> None:
+def publish(version: str, apk: Path, digest: str, body: str, slug: str, branch: str,
+            remote: str = "fork") -> None:
     user, token = credential()
     print(f"[*] 以 {user} 发布到 {slug} ...")
 
     subprocess.run(["git", "-C", str(REPO), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(REPO), "commit", "-m",
                     f"release: v{version}（同步 A7R3A 最新构建）"], check=False)
-    subprocess.run(["git", "-C", str(REPO), "push", "origin", branch], check=False)
+    remotes = subprocess.run(["git", "-C", str(REPO), "remote"], capture_output=True,
+                             text=True).stdout.split()
+    target = remote if remote in remotes else ("fork" if "fork" in remotes else "origin")
+    if target != remote:
+        print(f"[!] 远端 {remote} 不存在，改用 {target}")
+    # 推到 fork 的同一分支即可自动刷新已开的上游 PR，不需要重开 PR。
+    subprocess.run(["git", "-C", str(REPO), "push", target, branch], check=False)
 
     tag = f"v{version}"
     api_url = f"https://api.github.com/repos/{slug}"
@@ -181,6 +188,7 @@ def main() -> int:
     ap.add_argument("--publish", action="store_true", help="提交推送并发 GitHub Release")
     ap.add_argument("--repo-slug", default=DEFAULT_REPO_SLUG)
     ap.add_argument("--branch", default="feat/a7r3a")
+    ap.add_argument("--remote", default="fork", help="推到哪个远端（默认 fork，更新 PR 用）")
     ap.add_argument("--jdk", default=os.environ.get("A7R3_JDK"))
     ap.add_argument("--sdk", default=os.environ.get("A7R3_SDK"))
     ap.add_argument("--r8", default=os.environ.get("A7R3_R8_JAR"))
@@ -199,7 +207,7 @@ def main() -> int:
     body = notes(a.version, apk, digest)
     print(f"[*] APK: {apk}  {apk.stat().st_size:,} B  sha256={digest}")
     if a.publish:
-        publish(a.version, apk, digest, body, a.repo_slug, a.branch)
+        publish(a.version, apk, digest, body, a.repo_slug, a.branch, a.remote)
     else:
         print("[*] 未发布。检查无误后加 --publish，或手动提交并建 release。")
     return 0
