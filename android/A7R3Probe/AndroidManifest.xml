@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.a7r3.probe"
-    android:versionCode="26"
-    android:versionName="1.4.1">
+    android:versionCode="27"
+    android:versionName="1.4.2">
 
     <!-- targetSdk 28：Android 10 起对 targetSdk>=29 的应用禁止在私有目录 execve
          (W^X)，而本工具需要跑自带的 CPython 解释器。此为本地 sideload 工具，
