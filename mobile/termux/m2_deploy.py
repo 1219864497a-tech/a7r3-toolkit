@@ -317,16 +317,14 @@ def main(fd, with_lut=False, force_model=None):
             return 8
 
     camera_backend = SenserPlatformBackend(SonySenserCamera(device))
-    # The desktop flow runs this inside ensure_service_terminal(); the mobile path
-    # calls cmd_deploy() directly, so keep the same fail-closed model gate here.
-    # A7R3 and A7R3A pick different offsets and artifacts from here on.
-    if force_model in ("A7R3", "A7R3A"):
-        deploy_ram.apply_model_profile(force_model)
-        model = force_model
-        print("[*] 机型（手动选择）: %s -> dlopen=%#x dlerror=%#x"
-              % (model, deploy_ram.LIBDL_DLOPEN_OFF, deploy_ram.LIBDL_DLERROR_OFF))
-    else:
-        model = deploy_ram.check_camera_model(device)
+    # 手机端只支持 ILCE-7RM3A（A7R3 支持已从本 APK 移除）。
+    if force_model not in (None, "", "A7R3A"):
+        print("!! 本 APK 只支持 A7R3A，收到 --model %r" % (force_model,))
+        return 2
+    deploy_ram.apply_model_profile("A7R3A")
+    model = "A7R3A"
+    print("[*] 机型: %s -> dlopen=%#x dlerror=%#x"
+          % (model, deploy_ram.LIBDL_DLOPEN_OFF, deploy_ram.LIBDL_DLERROR_OFF))
 
     # Optional pre-flight diagnostics: only runs when ~/a7r3/.diag exists.
     # Terminal traffic rides ep=1; file control defaults to ep=0, so the probe

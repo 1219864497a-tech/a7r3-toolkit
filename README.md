@@ -92,7 +92,8 @@
 - `m2_deploy.py`（7,962 → 13,119 B）：stdout / stderr 日志镜像、pyusb 缺失导致的符号丢失修复、LUT 自动加载与风格包上传、`looks.bin` 覆盖、标记文件开关、异常栈捕获、`os._exit` 跳过 libusb finalizer
 - 新增 `quit.py`：上游没有「退出插件」入口
 - `deploy_ram.py`：`cmd_probe_lut` 增加 `rmmod` 超时保护与 `/proc/modules` 卸载复核；LUT 改为目录上传（`--lut-pack-dir`，默认 `prebuilt/lut`）
-- 自带 `android/A7R3Probe/`：一套安卓前端，与上游社区的 A7R3 Pro 方案（[PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3)，未合并）互相独立
+- 自带 `android/A7R3Probe/`：一套安卓前端，与上游社区的 A7R3 Pro 方案（[PR #3](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/3)，未合并）互相独立。
+  **v1.5.2 起只支持 ILCE-7RM3A**，SO / KO 可选「内置 / GitHub 同步 / 本地选择」
 
 逐个文件的差异与行数见 [CHANGELOG.md](CHANGELOG.md#相对上游的完整差异)。
 

@@ -91,6 +91,14 @@ final class PythonRuntime {
         }
         copyTree(am, ASSET_HOME, new File(prefix(ctx), "home/a7r3"));
         copyTree(am, ASSET_EXTRA, prefix(ctx));
+        // 用户从 GitHub 同步 / 本地选择的 SO·KO 覆盖在 assets 之上。
+        try {
+            AssetStore.applyOverrides(ctx);
+        } catch (IOException e) {
+            if (sink != null) {
+                sink.line("[!] 自定义 SO/KO 应用失败: " + e.getMessage());
+            }
+        }
         chmodRecursive(new File(prefix(ctx), "bin"), 0755);
         chmodRecursive(new File(prefix(ctx), "lib"), 0755);
         File bin = pythonBin(ctx);

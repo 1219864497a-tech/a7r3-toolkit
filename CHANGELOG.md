@@ -57,6 +57,26 @@
 
 ---
 
+## v1.5.2 — 2026-12-09（UTC+8）
+
+只保留 A7R3A，并让 SO / KO 可切换来源。
+
+### 变更
+
+- 机型固定 ILCE-7RM3A：UI 去掉「自动 / A7R3」；`m2_deploy.py` 对非 A7R3A 的
+  `--model` 直接退出；包内 R3 资产全部移除（菜单 SO、`a7r3_fl4.ko`、
+  `a7r3_lut_probe.ko`、`prebuilt/lut/`、`prebuilt/archive/`）
+- SO / KO 三来源：内置（APK）、GitHub（最新 Release zip，回退 raw/main）、
+  本地（系统文件选择器 + ELF/vermagic 校验）；覆盖文件在 `files/overrides/r3a/`，
+  「恢复内置」可清空
+- 新增 `INTERNET` 权限，仅用于 GitHub 同步
+
+### 产物
+
+| 文件 | 大小 | sha256 |
+|---|---:|---|
+| `A7R3Probe-v1.5.2.apk` | 见 Release | 见 Release |
+
 ## v1.5.1 — 2026-12-08（UTC+8）
 
 同步 A7R3A 拓展菜单 **V1.40** 的菜单模块。

@@ -149,7 +149,18 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 | GitHub Release | 只在里程碑打 tag + 发布；中间调试产物直接覆盖本地 APK |
 | 作废版本 | 发现问题的中间版本（如 1.4.x）直接删除 release 和 tag，不留在列表里 |
 
-当前正式版：**v1.5.1**（同步 A7R3A 拓展菜单 V1.40）。
+当前正式版：**v1.5.2**（只支持 A7R3A，SO / KO 三种来源）。
+
+## v1.5.2 变更（本仓库 fork）
+
+- 机型只保留 **ILCE-7RM3A**：注入页去掉「自动 / A7R3」，`m2_deploy.py` 拒绝
+  其它 `--model`；包内 R3 资产（`demo_native_tab7_ram.so`、`a7r3_fl4.ko`、
+  `a7r3_lut_probe.ko`、`prebuilt/lut/`、`prebuilt/archive/`）全部删除；
+- 注入页新增「SO / KO 来源」：**内置**（随 APK）/ **GitHub**（拉最新 Release
+  zip，失败回退 raw/main）/ **本地**（文件选择器，导入前校验 ELF 与 vermagic）；
+  覆盖文件在 `files/overrides/r3a/`，「恢复内置」一键清掉；
+- 新增 `INTERNET` 权限（仅用于 GitHub 同步）；APK 13.10 MB → 12.72 MB；
+- versionCode 30 / versionName 1.5.2（同 debug 签名，可覆盖 v1.5.1）。
 
 ## v1.5.1 变更（本仓库 fork）
 

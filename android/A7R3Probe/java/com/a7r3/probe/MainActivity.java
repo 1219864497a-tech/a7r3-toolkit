@@ -87,10 +87,13 @@ public class MainActivity extends Activity {
     private static final String TAG = "A7R3PROBE";
     private static final int REQ_PICK_CAMERA = 1001;
     private static final String PREFS = "a7r3_probe";
-    /** auto / A7R3 / A7R3A：注入时传给 m2_deploy 的机型档。 */
-    private String mModel = "auto";
+    /** 本 APK 只支持 ILCE-7RM3A（A7R3 支持已移除）。 */
+    private String mModel = "A7R3A";
     private static final String KEY_TREE = "camera_tree";
     private static final String KEY_MODEL = "model";
+    private static final String KEY_ASSET_SOURCE = "asset_source";
+    private static final int REQ_PICK_SO = 1002;
+    private static final int REQ_PICK_KO = 1003;
     private static final int PAGE_MAIN = 0;
     private static final int PAGE_INJECT = 1;
     private static final int PAGE_PHOTO = 2;
@@ -116,6 +119,9 @@ public class MainActivity extends Activity {
     private TextView mStatus;
     private ScrollView mLogScroll;
     private TextView mInjectStatus;
+    private String mAssetSource = "builtin";
+    private TextView mAssetStatus;
+    private TextView[] mAssetPills;
     private TextView mPhotoLog;
     private ScrollView mPhotoLogScroll;
     private TextView mPhotoStatus;
@@ -142,7 +148,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        mModel = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_MODEL, "auto");
+        mModel = "A7R3A";
+        mAssetSource = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString(KEY_ASSET_SOURCE, "builtin");
         super.onCreate(savedInstanceState);
         mD = getResources().getDisplayMetrics().density;
         String savedTree = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -323,7 +331,7 @@ public class MainActivity extends Activity {
         headBox.addView(inkRule, inkLp);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("v1.5.1");
+        subtitle.setText("v1.5.2");
         subtitle.setTextColor(0xFFB7B0A4);
         subtitle.setTextSize(12);
         subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -690,9 +698,8 @@ public class MainActivity extends Activity {
         card.addView(lutWarn, warnLp);
 
         TextView lutHint = new TextView(this);
-        lutHint.setText("默认只注菜单，随时可用「退出插件」还原。勾选后按机型加载内核模块"
-                + "（A7R3A: a7r3_fl4_r3a.ko / A7R3: a7r3_fl4.ko）并注入 LUT，"
-                + "A7R3A 60 条、A7R3 18 条。");
+        lutHint.setText("默认只注菜单，随时可用「退出插件」还原。勾选后加载 A7R3A 内核模块"
+                + "（a7r3_fl4_r3a.ko）并注入 LUT，共 60 条。");
         lutHint.setTextColor(0xFF7A4A00);
         lutHint.setTextSize(11.5f);
         lutHint.setLineSpacing(0, 1.25f);
@@ -720,18 +727,55 @@ public class MainActivity extends Activity {
 
         LinearLayout modelRow = new LinearLayout(this);
         modelRow.setOrientation(LinearLayout.HORIZONTAL);
+        modelRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams modelRowLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         modelRowLp.topMargin = dp(6);
         card.addView(modelRow, modelRowLp);
 
-        final String[] modelKeys = {"auto", "A7R3", "A7R3A"};
-        final String[] modelNames = {"自动", "A7R3", "A7R3A"};
-        final TextView[] modelPills = new TextView[modelKeys.length];
-        for (int i = 0; i < modelKeys.length; i++) {
-            final String key = modelKeys[i];
+        TextView modelPill = new TextView(this);
+        modelPill.setText("● ILCE-7RM3A");
+        modelPill.setTextSize(13);
+        modelPill.setTextColor(0xFFFFFFFF);
+        modelPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        modelPill.setGravity(Gravity.CENTER);
+        modelPill.setPadding(dp(10), dp(7), dp(10), dp(8));
+        modelPill.setBackground(rounded(C_RED, 3f, C_INK, 1.6f));
+        modelRow.addView(modelPill);
+
+        TextView modelHint = new TextView(this);
+        modelHint.setText("本版只支持 A7R3A");
+        modelHint.setTextColor(C_MUTED);
+        modelHint.setTextSize(11.5f);
+        LinearLayout.LayoutParams modelHintLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        modelHintLp.leftMargin = dp(8);
+        modelRow.addView(modelHint, modelHintLp);
+
+        // ---- SO / KO 来源：内置 / GitHub / 本地 ---------------------------
+        TextView assetTitle = new TextView(this);
+        assetTitle.setText("SO / KO 来源");
+        assetTitle.setTextColor(C_TEXT);
+        assetTitle.setTextSize(13);
+        assetTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams assetTitleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        assetTitleLp.topMargin = dp(12);
+        card.addView(assetTitle, assetTitleLp);
+
+        LinearLayout assetRow = new LinearLayout(this);
+        assetRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams assetRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        assetRowLp.topMargin = dp(6);
+        card.addView(assetRow, assetRowLp);
+
+        final String[] assetKeys = {"builtin", "github", "local"};
+        final String[] assetNames = {"内置", "GitHub", "本地"};
+        mAssetPills = new TextView[assetKeys.length];
+        for (int i = 0; i < assetKeys.length; i++) {
+            final String key = assetKeys[i];
             TextView pill = new TextView(this);
-            pill.setText(modelNames[i]);
             pill.setTextSize(13);
             pill.setGravity(Gravity.CENTER);
             pill.setPadding(dp(10), dp(7), dp(10), dp(8));
@@ -741,21 +785,44 @@ public class MainActivity extends Activity {
             if (i > 0) {
                 plp.leftMargin = dp(6);
             }
-            pill.setOnClickListener(v -> {
-                mModel = key;
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                        .putString(KEY_MODEL, key).apply();
-                for (int k = 0; k < modelPills.length; k++) {
-                    paintModelPill(modelPills[k], modelKeys[k], modelNames[k]);
-                }
-                log("[*] 机型：" + (key.equals("auto") ? "自动识别" : key));
-            });
-            modelRow.addView(pill, plp);
-            modelPills[i] = pill;
+            pill.setOnClickListener(v -> onAssetSourcePicked(key));
+            assetRow.addView(pill, plp);
+            mAssetPills[i] = pill;
         }
-        for (int k = 0; k < modelPills.length; k++) {
-            paintModelPill(modelPills[k], modelKeys[k], modelNames[k]);
+        paintAssetPills();
+
+        mAssetStatus = new TextView(this);
+        mAssetStatus.setTextSize(11.5f);
+        mAssetStatus.setTextColor(C_MUTED);
+        mAssetStatus.setLineSpacing(0, 1.25f);
+        LinearLayout.LayoutParams assetStatusLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        assetStatusLp.topMargin = dp(8);
+        card.addView(mAssetStatus, assetStatusLp);
+
+        LinearLayout assetBtns = new LinearLayout(this);
+        assetBtns.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams assetBtnsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        assetBtnsLp.topMargin = dp(8);
+        card.addView(assetBtns, assetBtnsLp);
+        final String[] btnTexts = {"GitHub 同步", "选 SO", "选 KO", "恢复内置"};
+        final Runnable[] btnRuns = {
+                this::startGithubSync,
+                () -> pickAsset(true),
+                () -> pickAsset(false),
+                this::resetAssets,
+        };
+        for (int i = 0; i < btnTexts.length; i++) {
+            TextView b = assetButton(btnTexts[i], btnRuns[i]);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) {
+                blp.leftMargin = dp(5);
+            }
+            assetBtns.addView(b, blp);
         }
+        refreshAssetStatus();
 
         TextView go = new TextView(this);
         go.setText("一键注入  ▶");
@@ -1784,6 +1851,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_SO || requestCode == REQ_PICK_KO) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                importAsset(data.getData(), requestCode == REQ_PICK_SO);
+            }
+            return;
+        }
         if (requestCode != REQ_PICK_CAMERA || resultCode != RESULT_OK || data == null) {
             return;
         }
@@ -2293,9 +2366,10 @@ public class MainActivity extends Activity {
                 setInjectPill(inject ? "注入中" : "退出中", C_BLUE);
                 log(">>> " + script);
                 java.util.List<String> extraArgs = new java.util.ArrayList<>();
-                if (inject && !"auto".equals(mModel)) {
+                if (inject) {
+                    // 本 APK 只支持 A7R3A，机型不再可选。
                     extraArgs.add("--model");
-                    extraArgs.add(mModel);
+                    extraArgs.add("A7R3A");
                 }
                 int rc = PythonRuntime.run(MainActivity.this, script, bridge.descriptor(),
                         withLut, 900, this::log, extraArgs);
@@ -2315,6 +2389,131 @@ public class MainActivity extends Activity {
                 mInjectRunning = false;
             }
         }, "a7r3-inject").start();
+    }
+
+    // ------------------------------------------------------ SO / KO source
+
+    private TextView assetButton(String text, Runnable onClick) {
+        TextView b = new TextView(this);
+        b.setText(text);
+        b.setTextSize(11.5f);
+        b.setTextColor(C_INK);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(4), dp(7), dp(4), dp(8));
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setBackground(rounded(0x00000000, 3f, C_INK, 1.2f));
+        b.setClickable(true);
+        b.setOnClickListener(v -> onClick.run());
+        return b;
+    }
+
+    private void paintAssetPills() {
+        if (mAssetPills == null) {
+            return;
+        }
+        final String[] keys = {"builtin", "github", "local"};
+        final String[] names = {"内置", "GitHub", "本地"};
+        for (int i = 0; i < mAssetPills.length && i < keys.length; i++) {
+            boolean on = keys[i].equals(mAssetSource);
+            mAssetPills[i].setText(on ? ("● " + names[i]) : names[i]);
+            mAssetPills[i].setTextColor(on ? 0xFFFFFFFF : C_TEXT);
+            mAssetPills[i].setBackground(on ? rounded(C_RED, 3f, C_INK, 1.6f)
+                    : rounded(0x00000000, 3f, C_INK, 1.2f));
+        }
+    }
+
+    private void setAssetSource(String key) {
+        mAssetSource = key;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_ASSET_SOURCE, key).apply();
+        paintAssetPills();
+    }
+
+    private void onAssetSourcePicked(String key) {
+        if ("builtin".equals(key)) {
+            resetAssets();
+            return;
+        }
+        setAssetSource(key);
+        if ("github".equals(key)) {
+            startGithubSync();
+        } else {
+            pickAsset(true);
+        }
+    }
+
+    private void resetAssets() {
+        AssetStore.clear(this);
+        setAssetSource("builtin");
+        refreshAssetStatus();
+        log("[*] SO / KO 已切回内置（随 APK 打包）");
+    }
+
+    private void refreshAssetStatus() {
+        if (mAssetStatus != null) {
+            mAssetStatus.setText(AssetStore.describe(this));
+        }
+    }
+
+    private void startGithubSync() {
+        if (mInjectRunning) {
+            log("注入进行中，稍后再同步。");
+            return;
+        }
+        setInjectPill("同步中", C_BLUE);
+        if (mAssetStatus != null) {
+            mAssetStatus.setText("正在从 GitHub 同步最新 SO / KO…");
+        }
+        new Thread(() -> {
+            try {
+                final String tag = AssetStore.syncFromGitHub(MainActivity.this, this::log);
+                runOnUiThread(() -> {
+                    setAssetSource("github");
+                    refreshAssetStatus();
+                    setInjectPill("就绪", C_GREEN);
+                    log("[+] SO / KO 已同步: " + tag + " · "
+                            + AssetStore.describe(MainActivity.this));
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    refreshAssetStatus();
+                    setInjectPill("同步失败", 0xFFFF3B30);
+                    log("!! GitHub 同步失败: " + t);
+                });
+            }
+        }, "a7r3-gh-sync").start();
+    }
+
+    private void pickAsset(boolean isSo) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, isSo ? REQ_PICK_SO : REQ_PICK_KO);
+        } catch (Throwable t) {
+            log("!! 打不开文件选择器: " + t);
+        }
+    }
+
+    private void importAsset(Uri uri, boolean isSo) {
+        if (mAssetStatus != null) {
+            mAssetStatus.setText("正在导入…");
+        }
+        new Thread(() -> {
+            try {
+                AssetStore.importUri(MainActivity.this, uri, isSo, this::log);
+                runOnUiThread(() -> {
+                    setAssetSource("local");
+                    refreshAssetStatus();
+                    log("[+] 当前 SO / KO：" + AssetStore.describe(MainActivity.this));
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    refreshAssetStatus();
+                    log("!! 导入失败: " + t);
+                });
+            }
+        }, "a7r3-asset").start();
     }
 
     private void setInjectPill(String text, int color) {
