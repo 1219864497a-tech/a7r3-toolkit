@@ -30,3 +30,8 @@
 | dino2048/ZV-E10-Custom-LUT | LUT 素材（经 YN-error 移植） | GPL-3.0 |
 
 只改内存、不写 Flash；非官方修改，不提供担保，仅面向个人自用。
+
+## 校验
+
+- `A7R3Probe-v1.5.1.apk` sha256：`7d1b6d60e7361646ebaaae3cb1b46ceb96f95b399999cbf8081774aa9e046334`
+- 随包 `addon_lut.so`（V1.40）sha256：`7d8695c7d40dcfc91fe14a415064e7f0592a704f0c26d03c6423d9ccb1896e48`
