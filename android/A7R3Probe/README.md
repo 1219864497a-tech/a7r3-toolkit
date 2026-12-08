@@ -149,4 +149,11 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 | GitHub Release | 只在里程碑打 tag + 发布；中间调试产物直接覆盖本地 APK |
 | 作废版本 | 发现问题的中间版本（如 1.4.x）直接删除 release 和 tag，不留在列表里 |
 
-当前正式版：**v1.5.0**（A7R3A 支持首个正式版）。
+当前正式版：**v1.5.1**（同步 A7R3A 拓展菜单 V1.40）。
+
+## v1.5.1 变更（本仓库 fork）
+
+- 随包 `addon_lut.so` 同步桌面 **V1.40**：UI 60fps 加速、LUT 高光/阴影与 13 档细调、
+  单色 look 保护、EV 拨盘去重、恢复默认二次确认、高光标题修复；
+- `.ko` / 站点探针 / LUT 包未变（内核 ABI 不变）；
+- versionCode 29 / versionName 1.5.1（同 debug 签名，可直接覆盖 v1.5.0）。
