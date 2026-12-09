@@ -49,3 +49,9 @@
 | dino2048/ZV-E10-Custom-LUT | LUT 素材（经 YN-error 移植） | GPL-3.0 |
 
 只改内存、不写 Flash；非官方修改，不提供担保，仅面向个人自用。
+
+## 校验
+
+- `A7R3A-INJECTOR-v1.6.0.apk` sha256：`a0b6166768439ac4a6f772972a192a68b62c668f3d1bf597c3237dfa4fc479f4`
+- 内置 `addon_lut.so`（V1.40）：`7d8695c7d40dcfc91fe14a415064e7f0592a704f0c26d03c6423d9ccb1896e48`
+- 内置 `a7r3_fl4_r3a.ko`：`b8712325bd89ac7fbeac6c883b4c67f0f95152ff9f17b644a0dc33524ee13088`
