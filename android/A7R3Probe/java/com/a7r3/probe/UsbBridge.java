@@ -1,4 +1,4 @@
-package com.a7r3.probe;
+package com.a7r3a.injector;
 
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -33,7 +33,7 @@ final class UsbBridge {
     static final int PID_MSC_A7R3A = 0x0D99; // Mass Storage (A7R3A)
 
     private static final String ACTION_USB_PERM =
-            "com.a7r3.probe.USB_PERMISSION";
+            "com.a7r3a.injector.USB_PERMISSION";
 
     /** 运行日志回调，由 MainActivity 注入；诊断期用。 */
     static java.util.function.Consumer<String> LOGGER;

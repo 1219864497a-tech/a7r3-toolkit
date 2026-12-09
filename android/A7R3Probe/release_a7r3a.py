@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """提版本 → 构建 APK → （可选）提交推送并发 GitHub Release。
 
-    # 只提版本 + 构建，产物在 out/A7R3Probe.apk
+    # 只提版本 + 构建，产物在 out/A7R3A-INJECTOR.apk
     python android/A7R3Probe/release_a7r3a.py --version 1.4.1
 
     # 提版本 + 构建 + 提交推送 + 建 release 传 APK
@@ -92,7 +92,7 @@ def build(env_jdk: str | None, env_sdk: str | None, env_r8: str | None) -> Path:
     r = subprocess.run([sys.executable, str(SRC / "build_apk.py")], env=env)
     if r.returncode != 0:
         raise SystemExit("构建失败")
-    apk = SRC / "out" / "A7R3Probe.apk"
+    apk = SRC / "out" / "A7R3A-INJECTOR.apk"
     if not apk.is_file():
         raise SystemExit(f"没有产物: {apk}")
     return apk
@@ -103,7 +103,7 @@ def notes(version: str, apk: Path, digest: str) -> str:
     if rel.is_file():
         print(f"[*] 复用已有说明: {rel}")
         return rel.read_text(encoding="utf-8")
-    text = f"""# A7R3Probe v{version} — A7R3A 支持
+    text = f"""# A7R3A INJECTOR v{version} — A7R3A 支持
 
 同步自 [A7R3A-expanded-menu](https://github.com/1219864497a-tech/A7R3A-expanded-menu) 的最新构建。
 
@@ -116,7 +116,7 @@ def notes(version: str, apk: Path, digest: str) -> str:
 
 | 文件 | 说明 |
 |---|---|
-| `A7R3Probe-v{version}.apk` | 单 APK，内置 CPython，覆盖安装即可 |
+| `A7R3A-INJECTOR-v{version}.apk` | 单 APK，内置 CPython，覆盖安装即可 |
 | apk sha256 | `{digest}` |
 
 ## 来源与许可
@@ -157,7 +157,7 @@ def publish(version: str, apk: Path, digest: str, body: str, slug: str, branch: 
         if rel["tag_name"] == tag:
             existing = rel
             break
-    payload = json.dumps({"tag_name": tag, "name": f"A7R3Probe v{version} — A7R3A 支持",
+    payload = json.dumps({"tag_name": tag, "name": f"A7R3A INJECTOR v{version} — A7R3A 支持",
                           "body": body, "target_commitish": branch,
                           "draft": False, "prerelease": False},
                          ensure_ascii=False).encode("utf-8")
@@ -169,7 +169,7 @@ def publish(version: str, apk: Path, digest: str, body: str, slug: str, branch: 
                   "application/json; charset=utf-8")
     print(f"[*] release: {rel['html_url']}")
 
-    name = f"A7R3Probe-v{version}.apk"
+    name = f"A7R3A-INJECTOR-v{version}.apk"
     for asset in rel.get("assets", []):
         if asset["name"] == name:
             api("DELETE", f"{api_url}/releases/assets/{asset['id']}", token)

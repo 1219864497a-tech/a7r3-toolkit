@@ -1,6 +1,6 @@
 # A7R3Probe / CinePivot 安卓前端
 
-v1.2.1 源码。单 APK，内置 CPython 运行时，不依赖 Termux。
+v1.6.0 源码。应用名 **A7R3A INJECTOR**，包名 `com.a7r3a.injector`；单 APK，内置 CPython，不依赖 Termux。
 
 ## 目录
 
@@ -149,7 +149,22 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 | GitHub Release | 只在里程碑打 tag + 发布；中间调试产物直接覆盖本地 APK |
 | 作废版本 | 发现问题的中间版本（如 1.4.x）直接删除 release 和 tag，不留在列表里 |
 
-当前正式版：**v1.5.2**（只支持 A7R3A，SO / KO 三种来源）。
+当前正式版：**v1.6.0 — A7R3A INJECTOR**。
+
+## v1.6.0 变更（本仓库 fork）
+
+- 改名 **A7R3A INJECTOR**，包名 **`com.a7r3a.injector`**：独立应用，安装不会覆盖
+  上游 A7R3 Pro 或旧的 A7R3Probe；旧版数据不会迁移；
+- 新界面：浅灰底 + 白卡片 + 底部三标签 **注入 / 图库 / 设置**；
+  - 注入页：标题「一键注入扩展菜单」、机型支持 `A7RM3A`、SO / KO 只显示
+    「内置（随 APK）」、一键注入（默认带 LUT）+ 退出插件、运行日志（右上导出）；
+  - 图库页：同一风格（导入 / 重选目录 / 3 列网格 / 空态卡片 / 照片日志导出）；
+  - 设置页：软件版本、**暗色模式（跟随系统 / 白天 / 黑夜）**、
+    **鸣谢 Kevin**（a7r3-ram-extension-menu）、**鸣谢 YN**（a7r3-toolkit）、
+    GitHub 仓库、交流 QQ 群 `922040981`、检查版本更新并下载安装；
+- SO / KO 固定内置：删除 GitHub 同步与本地覆盖入口，`PythonRuntime` 也不再叠加
+  `files/overrides/r3a`；
+- 重绘图标；versionCode 31 / versionName 1.6.0。
 
 ## v1.5.2 变更（本仓库 fork）
 

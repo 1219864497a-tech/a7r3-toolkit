@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build A7R3Probe.apk without PowerShell 7.
+"""Build A7R3A-INJECTOR.apk without PowerShell 7.
 
 Same pipeline as build.ps1 (aapt2 -> javac -> d8 -> zip -> zipalign -> apksigner)
 so the app can be rebuilt on machines that only have Windows PowerShell 5.1.
@@ -134,12 +134,12 @@ def main():
         run([JDK / "bin" / "keytool.exe", "-genkeypair", "-keystore", ks, "-alias", "a7r3",
              "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
              "-storepass", "android", "-keypass", "android",
-             "-dname", "CN=A7R3 Probe, O=DIY, C=CN"])
+             "-dname", "CN=A7R3A INJECTOR, O=DIY, C=CN"])
     run([BT / "apksigner.bat", "sign", "--ks", ks, "--ks-pass", "pass:android",
-         "--key-pass", "pass:android", "--out", OUT / "A7R3Probe.apk", OUT / "aligned.apk"])
-    run([BT / "apksigner.bat", "verify", OUT / "A7R3Probe.apk"])
+         "--key-pass", "pass:android", "--out", OUT / "A7R3A-INJECTOR.apk", OUT / "aligned.apk"])
+    run([BT / "apksigner.bat", "verify", OUT / "A7R3A-INJECTOR.apk"])
 
-    apk = OUT / "A7R3Probe.apk"
+    apk = OUT / "A7R3A-INJECTOR.apk"
     print(f"\nOK  {apk}  {apk.stat().st_size / 1e6:.2f} MB")
 
 
