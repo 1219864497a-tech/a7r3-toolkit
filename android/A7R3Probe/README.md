@@ -1,6 +1,6 @@
 # A7R3Probe / CinePivot 安卓前端
 
-v1.6.0 源码。应用名 **A7R3A INJECTOR**，包名 `com.a7r3a.injector`；单 APK，内置 CPython，不依赖 Termux。
+v1.7.1 源码。应用名 **A7R3A INJECTOR**，包名 `com.a7r3a.injector`；单 APK，内置 CPython，不依赖 Termux。
 
 ## 目录
 
