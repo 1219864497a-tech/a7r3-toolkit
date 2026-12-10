@@ -5,8 +5,8 @@ v1.5.2 起移除，APK 里的 `prebuilt/` 只剩 A7R3A 一套。
 
 | 文件 | 说明 |
 |---|---|
-| `r3a/addon_lut.so` | A7R3A 第 7 类拓展菜单主插件（V1.40：UI 60fps、LUT 高光/阴影、EV 去重） |
-| `r3a/a7r3_fl4_r3a.ko` | A7R3A 4 管线 LUT 内核模块（纯 RAM，断电恢复） |
+| `r3a/addon_lut.so` | A7R3A 第 7 类拓展菜单主插件（V1.71：STAPLE 追踪 AF、菜单三页、UI 60fps、LUT 高光/阴影） |
+| `r3a/a7r3_fl4_r3a.ko` | A7R3A 4 管线 LUT 内核模块（V1.71，纯 RAM，断电恢复） |
 | `r3a/a7r3_fl4_r3a_probe.ko` | 只读站点探针：核对 5 个挂钩点，不写内存 |
 | `r3a/lut/*.bin` | 6 包 60 条 `ZVLOOK01` 风格包 |
 

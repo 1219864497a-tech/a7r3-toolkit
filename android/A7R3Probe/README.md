@@ -129,13 +129,13 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
    python android/A7R3Probe/release_a7r3a.py --version 1.4.1
    `
 
-4. 发布（提交、推送、建 release、传 APK，tag = 1.4.1）：
+4. 发布（提交、推送、建 release、传 APK，tag = v1.4.1）：
 
    `powershell
    python android/A7R3Probe/release_a7r3a.py --version 1.4.1 --publish
    `
 
-   发布用 git 里已保存的 GitHub 凭据；--repo-slug 可换目标仓库，--branch 默认 eat/a7r3a。
+   发布用 git 里已保存的 GitHub 凭据；--repo-slug 可换目标仓库，--branch 默认 feat/a7r3a。
 
 只改文档、不动资产时，跳过第 2 步直接第 3、4 步即可。
 ## 版本策略
@@ -144,12 +144,25 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 
 | 概念 | 规则 |
 |---|---|
-| ersionCode | 每次重打包 +1（Android 覆盖安装要求单调递增），仅内部用 |
-| ersionName | 只在里程碑变更，如 1.5.0 |
+| VersionCode | 每次重打包 +1（Android 覆盖安装要求单调递增），仅内部用 |
+| VersionName | 只在里程碑变更，如 1.5.0 |
 | GitHub Release | 只在里程碑打 tag + 发布；中间调试产物直接覆盖本地 APK |
 | 作废版本 | 发现问题的中间版本（如 1.4.x）直接删除 release 和 tag，不留在列表里 |
 
-当前正式版：**v1.6.0 — A7R3A INJECTOR**。
+当前正式版：**v1.7.1 — A7R3A INJECTOR**。
+
+## v1.7.1 变更（本仓库 fork）
+
+- 随包 SO/KO 同步桌面 **V1.71**（STAPLE 追踪 AF + 菜单三页）：
+  `addon_lut.so` 636,592 B、`a7r3_fl4_r3a.ko` 22,484 B、探针 20,560 B；
+- 6 包 LUT（60 looks）未变；手机端注入接口不变；
+- versionCode 33 / versionName 1.7.1（同 debug 签名，可覆盖 v1.7.0）。
+
+## v1.7.0 变更（本仓库 fork）
+
+- 随包 SO/KO 同步桌面 **V1.70**：`addon_lut.so` 626,076 B、`a7r3_fl4_r3a.ko` 18,808 B、
+  探针 16,904 B；桌面 4:3 实验回滚，SO 回到 14bit 基线；
+- versionCode 32 / versionName 1.7.0。
 
 ## v1.6.0 变更（本仓库 fork）
 
