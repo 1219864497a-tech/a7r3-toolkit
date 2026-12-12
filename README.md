@@ -6,6 +6,12 @@
 
 需要先说明：**菜单主体可以在机内退出，但 LUT 内核模块无法卸载，只能靠断电清除**。这张表建议在动手前看完。
 
+> **本 fork 实际只面向 ILCE-7RM3A（A7R3A），当前 v1.80。**
+> 随包 SO/KO 与 [A7R3A-expanded-menu](https://github.com/1219864497a-tech/A7R3A-expanded-menu)
+> 的 V1.80 逐字节一致。下文第 2–6 节保留上游 A7R3 的原文（固件 v3.10、`demo_native_tab7_ram.so`、
+> `a7r3_fl4.ko` 等都是 A7R3 的）；A7R3A 的机型参数、装法、菜单结构与 LUT 用法见
+> [docs/INSTALL_ANDROID.md](docs/INSTALL_ANDROID.md)、`prebuilt/r3a/` 与桌面仓库的 README。
+
 ---
 
 ## 装之前：哪些能退，哪些只能拔电池
