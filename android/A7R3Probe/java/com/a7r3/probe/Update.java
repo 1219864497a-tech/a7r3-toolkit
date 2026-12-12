@@ -1,35 +1,37 @@
 package com.a7r3a.injector;
 
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** 版本检查与 APK 下载：读 GitHub 最新 Release，比较版本号，下载资产并拉起安装器。 */
+/**
+ * 版本检查：读 GitHub 最新 Release 的 tag，与当前 versionName 比较。
+ *
+ * 下载与安装都交给系统浏览器 / 文件管理器完成：App 只负责发现新版本，然后把
+ * Release 页面地址交出去，不再把 APK 下载到应用私有目录（因此也不需要
+ * ContentProvider 与 REQUEST_INSTALL_PACKAGES）。
+ */
 final class Update {
 
-    interface Sink {
-        void line(String text);
-    }
-
     static final String REPO_SLUG = "1219864497a-tech/a7r3-toolkit";
+    /** 仓库 Releases 列表；有 tag 时再拼 /tag/<tag> 直达该版本。 */
+    static final String RELEASES_URL = "https://github.com/" + REPO_SLUG + "/releases";
     private static final String API_LATEST =
             "https://api.github.com/repos/" + REPO_SLUG + "/releases/latest";
 
     static final class Info {
         String tag = "";
-        String apkUrl;
-        long apkSize;
+
+        /** 该版本的 Release 页面（带 APK 资产），浏览器打开即可下载。 */
+        String pageUrl() {
+            return tag.isEmpty() ? RELEASES_URL : RELEASES_URL + "/tag/" + tag;
+        }
     }
 
     private Update() {
@@ -47,8 +49,8 @@ final class Update {
     static Info latest() throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(API_LATEST).openConnection();
         c.setConnectTimeout(20000);
-        c.setReadTimeout(60000);
-        c.setRequestProperty("User-Agent", "A7R3A-Probe");
+        c.setReadTimeout(30000);
+        c.setRequestProperty("User-Agent", "A7R3A-Injector");
         c.setRequestProperty("Accept", "application/vnd.github+json");
         try {
             int code = c.getResponseCode();
@@ -68,18 +70,6 @@ final class Update {
             JSONObject rel = new JSONObject(new String(bos.toByteArray(), "UTF-8"));
             Info info = new Info();
             info.tag = rel.optString("tag_name", "");
-            JSONArray assets = rel.optJSONArray("assets");
-            if (assets != null) {
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject a = assets.getJSONObject(i);
-                    String name = a.optString("name", "");
-                    if (name.endsWith(".apk")) {
-                        info.apkUrl = a.optString("browser_download_url", null);
-                        info.apkSize = a.optLong("size", 0);
-                        break;
-                    }
-                }
-            }
             return info;
         } finally {
             c.disconnect();
@@ -126,74 +116,6 @@ final class Update {
     }
 
     static boolean isNewer(Info info, String current) {
-        return info != null && info.apkUrl != null && compare(info.tag, current) > 0;
-    }
-
-    static File download(Context ctx, Info info, Sink sink) throws IOException {
-        if (info.apkUrl == null) {
-            throw new IOException("Release 里没有 APK 资产");
-        }
-        File dir = ctx.getExternalFilesDir("updates");
-        if (dir == null) {
-            dir = new File(ctx.getFilesDir(), "updates");
-        }
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IOException("无法创建 " + dir);
-        }
-        String name = "A7R3Probe-" + (info.tag.isEmpty() ? "latest" : info.tag) + ".apk";
-        File out = new File(dir, name);
-        HttpURLConnection c = (HttpURLConnection) new URL(info.apkUrl).openConnection();
-        c.setConnectTimeout(20000);
-        c.setReadTimeout(180000);
-        c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "A7R3A-Probe");
-        InputStream in = null;
-        FileOutputStream fos = null;
-        try {
-            int code = c.getResponseCode();
-            if (code < 200 || code >= 300) {
-                throw new IOException("HTTP " + code);
-            }
-            long total = c.getContentLength();
-            in = c.getInputStream();
-            fos = new FileOutputStream(out);
-            byte[] buf = new byte[1 << 16];
-            long got = 0;
-            long next = 0;
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                fos.write(buf, 0, n);
-                got += n;
-                if (sink != null && got >= next) {
-                    next = got + (1 << 20);
-                    sink.line("[*] 下载 " + (got >> 20) + " MB"
-                            + (total > 0 ? " / " + (total >> 20) + " MB" : ""));
-                }
-            }
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (IOException ignored) {
-                }
-            }
-            if (fos != null) {
-                fos.close();
-            }
-            c.disconnect();
-        }
-        if (out.length() < 1024 * 1024) {
-            throw new IOException("下载内容不像 APK（" + out.length() + " B）");
-        }
-        return out;
-    }
-
-    static void install(Context ctx, File apk) {
-        Uri uri = ApkProvider.uriFor(ctx, apk);
-        Intent i = new Intent(Intent.ACTION_VIEW);
-        i.setDataAndType(uri, "application/vnd.android.package-archive");
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_ACTIVITY_NEW_TASK);
-        ctx.startActivity(i);
+        return info != null && compare(info.tag, current) > 0;
     }
 }

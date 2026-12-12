@@ -70,6 +70,10 @@
   同一份 debug 签名，可直接覆盖安装 v1.7.1（更早版本亦可）；
 - 桌面 V1.80 **0 个新库偏移**（波形用硬编码物理地址 + 只读映射，失效只是不显示、不崩），
   手机端注入接口、机型档（ILCE-7RM3A）、LUT 上传流程均未变；
+- **「检查更新」改为跳浏览器**：发现新版本后打开本仓库的 GitHub Releases 页面下载，
+  不再在 App 内下载 APK 并拉起安装器；api.github.com 不通时也会给「打开 Releases」入口。
+  顺带去掉 `REQUEST_INSTALL_PACKAGES` 权限与 `ApkProvider` 这个 ContentProvider；
+- `build_apk.py`：修掉 `A7R3_R8_JAR` 为空时被当成 `.`（当前目录）当 dexer 的 bug；
 - 产物校验：根目录 `SHA256SUMS` 已按 V1.80 重算。
 
 ## v1.7.1 — 2026-12-10（UTC+8）

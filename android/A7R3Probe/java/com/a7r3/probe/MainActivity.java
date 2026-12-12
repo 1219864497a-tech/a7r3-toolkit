@@ -1278,40 +1278,44 @@ public class MainActivity extends Activity {
                     showUpdateDialog(info, cur);
                 });
             } catch (Throwable t) {
-                runOnUiThread(() -> toast("检查失败：" + t.getMessage()));
+                final String err = t.getMessage() == null ? t.toString() : t.getMessage();
+                runOnUiThread(() -> showCheckFailedDialog(err));
             }
         }, "a7r3-update").start();
+    }
+
+    /** api.github.com 在部分网络下不通；失败时直接给一个去 Releases 的入口。 */
+    private void showCheckFailedDialog(String err) {
+        new AlertDialog.Builder(this)
+                .setTitle("检查更新失败")
+                .setMessage("读不到 GitHub 上的最新版本（" + err + "）。\n"
+                        + "可以直接打开 Releases 页面手动查看。")
+                .setPositiveButton("打开 Releases", (d, w) -> openReleasePage(new Update.Info()))
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     private void showUpdateDialog(Update.Info info, String cur) {
         new AlertDialog.Builder(this)
                 .setTitle("发现新版本 " + info.tag)
-                .setMessage("当前 v" + cur + "，最新 " + info.tag + "。\n是否从 GitHub 下载并安装？")
-                .setPositiveButton("下载安装", (d, w) -> downloadUpdate(info))
+                .setMessage("当前 v" + cur + "，最新 " + info.tag + "。\n\n"
+                        + "将用浏览器打开 GitHub Releases 页面，在那里下载并安装 APK。")
+                .setPositiveButton("去下载", (d, w) -> openReleasePage(info))
                 .setNegativeButton("稍后", null)
                 .show();
     }
 
-    private void downloadUpdate(Update.Info info) {
-        log(">>> 下载更新 " + info.tag);
-        new Thread(() -> {
-            try {
-                final File apk = Update.download(MainActivity.this, info, this::log);
-                runOnUiThread(() -> {
-                    log("[+] 下载完成: " + apk.getAbsolutePath());
-                    try {
-                        Update.install(MainActivity.this, apk);
-                    } catch (Throwable t) {
-                        toast("无法拉起安装器：" + t.getMessage());
-                    }
-                });
-            } catch (Throwable t) {
-                runOnUiThread(() -> {
-                    log("!! 下载失败: " + t);
-                    toast("下载失败：" + t.getMessage());
-                });
-            }
-        }, "a7r3-download").start();
+    /** 交给系统浏览器打开 Release 页面；下载与安装由浏览器 / 文件管理器负责。 */
+    private void openReleasePage(Update.Info info) {
+        String url = info.pageUrl();
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            toast("没有可用的浏览器：" + t.getMessage());
+            log("[!] 请手动打开：" + url);
+        }
     }
 
     private void toast(String s) {

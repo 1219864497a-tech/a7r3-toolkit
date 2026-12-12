@@ -18,8 +18,9 @@ SDK = Path(os.environ.get("A7R3_SDK", r"D:\android-sdk"))
 BT = SDK / "build-tools" / "34.0.0"
 ANDROID_JAR = SDK / "platforms" / "android-34" / "android.jar"
 # build-tools 34 ships R8 8.2, which crashes on the anonymous classes javac 21
-# emits; a current R8 from Google Maven handles them.
-R8_JAR = Path(os.environ.get("A7R3_R8_JAR", ""))
+# emits; a current R8 from Google Maven handles them.  Empty env var must mean
+# "unset": Path("") is "." and would be mistaken for a usable jar.
+R8_JAR = Path(os.environ["A7R3_R8_JAR"]) if os.environ.get("A7R3_R8_JAR") else None
 ASSETS_SRC = REPO / "build-assets"
 OUT = SRC / "out"
 
@@ -99,7 +100,7 @@ def main():
     # Invoke the jar directly: a .bat under a path with spaces splits arguments.
     # build-tools 34 ships R8 8.2, which NPEs on the anonymous classes javac 21
     # emits, so prefer a current R8 from Google Maven when it is present.
-    r8 = R8_JAR if str(R8_JAR) and R8_JAR.exists() else BT / "lib" / "d8.jar"
+    r8 = R8_JAR if R8_JAR is not None and R8_JAR.is_file() else BT / "lib" / "d8.jar"
     print("      dexer:", r8)
     run([JDK / "bin" / "java.exe", "-cp", r8,
          "com.android.tools.r8.D8", "--lib", ANDROID_JAR, "--min-api", "23",

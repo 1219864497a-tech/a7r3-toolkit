@@ -156,6 +156,8 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 - 随包 SO/KO 同步桌面 **V1.80**（相册显示增强：焦点位置 + 信息页 256×128 二维亮度波形图）：
   `addon_lut.so` 710,608 B、`a7r3_fl4_r3a.ko` 22,836 B、探针 20,912 B；
 - 6 包 LUT（60 looks）未变；手机端注入接口、机型档与 LUT 上传流程不变；
+- **「检查更新」改为跳浏览器**：发现新版本后打开 GitHub Releases 页面下载，
+  不再在 App 内下载并拉起安装器（去掉 `REQUEST_INSTALL_PACKAGES` 与 `ApkProvider`）；
 - 版本号与桌面统一：versionCode 34 / versionName 1.80（同 debug 签名，可覆盖 v1.7.1）。
 
 ## v1.7.1 变更（本仓库 fork）
