@@ -1,12 +1,12 @@
-# A7R3Probe / CinePivot 安卓前端
+# A7R3Probe / A7R3A INJECTOR 安卓前端
 
-v1.7.1 源码。应用名 **A7R3A INJECTOR**，包名 `com.a7r3a.injector`；单 APK，内置 CPython，不依赖 Termux。
+v1.80 源码。应用名 **A7R3A INJECTOR**，包名 `com.a7r3a.injector`；单 APK，内置 CPython，不依赖 Termux。
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `java/com/a7r3/probe/MainActivity.java` | 三页界面：主页 / 注入 / 照片 |
+| `java/com/a7r3/probe/MainActivity.java` | 三页界面：注入 / 图库 / 设置 |
 | `java/com/a7r3/probe/InkUi.java` | 自绘控件：撕纸卡、五角星、网点、折叠动画 |
 | `java/com/a7r3/probe/PythonRuntime.java` | 运行时解压、脚本覆盖、子进程启动 |
 | `java/com/a7r3/probe/UsbBridge.java` | USB Host 枚举与文件描述符 |
@@ -149,7 +149,14 @@ R8 8.2 在 d8 阶段抛 NPE（`u2.<init>: String.length() ... null`）。用 Goo
 | GitHub Release | 只在里程碑打 tag + 发布；中间调试产物直接覆盖本地 APK |
 | 作废版本 | 发现问题的中间版本（如 1.4.x）直接删除 release 和 tag，不留在列表里 |
 
-当前正式版：**v1.7.1 — A7R3A INJECTOR**。
+当前正式版：**v1.80 — A7R3A INJECTOR**。
+
+## v1.80 变更（本仓库 fork）
+
+- 随包 SO/KO 同步桌面 **V1.80**（相册显示增强：焦点位置 + 信息页 256×128 二维亮度波形图）：
+  `addon_lut.so` 710,608 B、`a7r3_fl4_r3a.ko` 22,836 B、探针 20,912 B；
+- 6 包 LUT（60 looks）未变；手机端注入接口、机型档与 LUT 上传流程不变；
+- 版本号与桌面统一：versionCode 34 / versionName 1.80（同 debug 签名，可覆盖 v1.7.1）。
 
 ## v1.7.1 变更（本仓库 fork）
 
